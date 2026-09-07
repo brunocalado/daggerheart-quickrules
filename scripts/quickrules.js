@@ -313,7 +313,8 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         const compendiumPacks = [
             "daggerheart.classes", "daggerheart.subclasses", "daggerheart.domains", "daggerheart.ancestries",
             "daggerheart.communities", "daggerheart.beastforms", "daggerheart.weapons", "daggerheart.armors",
-            "daggerheart.consumables", "daggerheart.loot", "daggerheart.adversaries", "daggerheart.environments"
+            "daggerheart.consumables", "daggerheart.loot", "daggerheart.adversaries", "daggerheart.environments",
+            "daggerheart.transformations"
         ];
         let pages = [];
         this._pageMap = new Map();

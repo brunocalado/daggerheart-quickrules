@@ -1,7 +1,20 @@
-2026/07/17-16:47:42.131 199c Recovering log #2195
-2026/07/17-16:47:42.134 199c Delete type=0 #2195
-2026/07/17-16:47:42.134 199c Delete type=3 #2191
-2026/07/17-17:27:16.335 1008 Level-0 table #2201: started
-2026/07/17-17:27:16.335 1008 Level-0 table #2201: 0 bytes OK
-2026/07/17-17:27:16.336 1008 Delete type=0 #2199
-2026/07/17-17:27:16.339 1008 Manual compaction at level-0 from '!journal!0HoIamgOonkR18O4' @ 72057594037927935 : 1 .. '!journal.pages!0HoIamgOonkR18O4.zy5oPnkVrK8wokcu' @ 0 : 0; will stop at (end)
+2026/09/07-07:09:11.026 9408 Recovering log #2290
+2026/09/07-07:09:11.029 9408 Delete type=0 #2290
+2026/09/07-07:09:11.029 9408 Delete type=3 #2285
+2026/09/07-07:10:03.208 9328 Level-0 table #2295: started
+2026/09/07-07:10:03.235 9328 Level-0 table #2295: 2135562 bytes OK
+2026/09/07-07:10:03.237 9328 Delete type=0 #2293
+2026/09/07-07:10:30.719 9328 Level-0 table #2297: started
+2026/09/07-07:10:30.737 9328 Level-0 table #2297: 1303558 bytes OK
+2026/09/07-07:10:30.739 9328 Delete type=0 #2294
+2026/09/07-07:10:30.739 9328 Manual compaction at level-0 from '!journal!0HoIamgOonkR18O4' @ 72057594037927935 : 1 .. '!journal.pages!0HoIamgOonkR18O4.zyY9Vse9TYnvTspT' @ 0 : 0; will stop at '!journal.pages!0HoIamgOonkR18O4.zyyLnkHUXdFW8sKo' @ 220715 : 0
+2026/09/07-07:10:30.740 9328 Compacting 2@0 + 2@1 files
+2026/09/07-07:10:30.776 9328 Generated table #2298@0: 1611 keys, 2124970 bytes
+2026/09/07-07:10:30.787 9328 Generated table #2299@0: 370 keys, 509974 bytes
+2026/09/07-07:10:30.787 9328 Compacted 2@0 + 2@1 files => 2634944 bytes
+2026/09/07-07:10:30.788 9328 compacted to: files[ 0 2 0 0 0 0 0 ]
+2026/09/07-07:10:30.788 9328 Delete type=2 #2288
+2026/09/07-07:10:30.789 9328 Delete type=2 #2289
+2026/09/07-07:10:30.789 9328 Delete type=2 #2295
+2026/09/07-07:10:30.789 9328 Delete type=2 #2297
+2026/09/07-07:10:30.792 9328 Manual compaction at level-0 from '!journal.pages!0HoIamgOonkR18O4.zyyLnkHUXdFW8sKo' @ 220715 : 0 .. '!journal.pages!0HoIamgOonkR18O4.zyY9Vse9TYnvTspT' @ 0 : 0; will stop at (end)

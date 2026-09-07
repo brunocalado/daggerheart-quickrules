@@ -11,7 +11,8 @@ const COMPENDIUM_LIST = [
     "daggerheart.classes", "daggerheart.subclasses", "daggerheart.domains",
     "daggerheart.ancestries", "daggerheart.communities", "daggerheart.armors",
     "daggerheart.weapons", "daggerheart.consumables", "daggerheart.loot",
-    "daggerheart.adversaries", "daggerheart.environments", "daggerheart.beastforms"
+    "daggerheart.adversaries", "daggerheart.environments", "daggerheart.beastforms",
+    "daggerheart.transformations"
 ];
 
 function formatTitle(str) {
@@ -62,6 +63,56 @@ function htmlToPlainText(html) {
 }
 
 /**
+ * Resolves the feature Items a document references by UUID.
+ * Transformations (Hope & Fear) keep their features in `system.features` as a UUID array
+ * instead of embedding them, so each entry has to be loaded on its own. The raw UUIDs are
+ * read from `_source` because the initialized field already prunes anything it cannot
+ * resolve synchronously.
+ * @param {ClientDocument} item
+ * @returns {Promise<Item[]>} The resolved feature Items, skipping any that are missing.
+ */
+async function resolveLinkedFeatures(item) {
+    const uuids = item._source?.system?.features ?? [];
+    if (!Array.isArray(uuids) || uuids.length === 0) return [];
+
+    const docs = await Promise.all(uuids.map(async uuid => {
+        try {
+            return await foundry.utils.fromUuid(uuid);
+        } catch (err) {
+            console.warn(`Daggerheart QuickRules | Could not resolve linked feature ${uuid}`, err);
+            return null;
+        }
+    }));
+    return docs.filter(d => d?.type === "feature");
+}
+
+/**
+ * Renders a list of feature Items as the shared "Features" block.
+ * @param {Item[]} features
+ * @returns {string} HTML, or an empty string when there is nothing to render.
+ */
+function renderFeaturesHtml(features) {
+    if (!features?.length) return "";
+
+    let html = `<h3 style="color: #C9A060; margin-top: 20px;">Features</h3>`;
+    for (const feat of features) {
+        const rawForm = feat.system?.featureForm || "passive";
+        const form = rawForm.charAt(0).toUpperCase() + rawForm.slice(1);
+        const cleanDesc = (feat.system?.description || "").replace(/<\/?p[^>]*>/g, " ");
+
+        html += `
+            <div class="dh-feature-row">
+                <span class="dh-feature-text">
+                    <strong>[${form}] ${feat.name}:</strong>
+                    ${cleanDesc}
+                </span>
+            </div>
+        `;
+    }
+    return html;
+}
+
+/**
  * Builds the JSON export from source journals and compendiums
  */
 async function buildJSONExport() {
@@ -90,6 +141,7 @@ async function buildJSONExport() {
             consumables: [],
             loot: [],
             beastforms: [],
+            transformations: [],
             adversaries: [],
             environments: []
         }
@@ -181,6 +233,19 @@ async function buildJSONExport() {
                         }
                     }
                     jsonData.items.beastforms.push(itemData);
+                } else if (packName === "daggerheart.transformations" && item.type === "transformation") {
+                    const questions = htmlToPlainText(item.system?.questions || "");
+                    if (questions) itemData.questions = questions;
+
+                    const features = await resolveLinkedFeatures(item);
+                    if (features.length > 0) {
+                        itemData.features = features.map(feat => ({
+                            name: feat.name,
+                            form: feat.system?.featureForm || "passive",
+                            description: htmlToPlainText(feat.system?.description || "")
+                        }));
+                    }
+                    jsonData.items.transformations.push(itemData);
                 } else if (packName === "daggerheart.classes" && item.type === "class") {
                     jsonData.items.classes.push(itemData);
                 } else if (packName === "daggerheart.classes" && item.type === "feature") {
@@ -566,6 +631,10 @@ export async function buildSRD(mode = 'All') {
                         case "daggerheart.environments":
                             if (t === "environment") categoryFlag = "Environment";
                             break;
+                        case "daggerheart.transformations":
+                            if (t === "transformation") categoryFlag = "Transformation";
+                            if (t === "feature") categoryFlag = "Transformation Feature";
+                            break;
                     }
 
                     // --- BOOK OF... DOMAINS LOGIC ---
@@ -615,6 +684,7 @@ export async function buildSRD(mode = 'All') {
                     let motivesHtml = "";
                     let featuresHtml = "";
                     let beastformHtml = "";
+                    let questionsHtml = "";
 
                     // --- BEASTFORMS: MAIN ITEMS ---
                     try {
@@ -659,6 +729,24 @@ export async function buildSRD(mode = 'All') {
                         }
                     } catch (beastErr) {
                         console.error(`Daggerheart QuickRules | Error processing Beastform ${item.name}:`, beastErr);
+                    }
+
+                    // --- TRANSFORMATIONS (Hope & Fear) ---
+                    // Features are linked by UUID rather than embedded, and each transformation
+                    // ships a list of character questions worth keeping on the page.
+                    if (packName === "daggerheart.transformations" && item.type === "transformation") {
+                        try {
+                            featuresHtml = renderFeaturesHtml(await resolveLinkedFeatures(item));
+
+                            if (item.system?.questions) {
+                                questionsHtml = `
+                                    <h3 style="color: #C9A060; margin-top: 20px;">Questions</h3>
+                                    <div class="dh-motives">${item.system.questions}</div>
+                                `;
+                            }
+                        } catch (err) {
+                            console.error(`Daggerheart QuickRules | Error processing Transformation ${item.name}:`, err);
+                        }
                     }
 
                     // DOMAINS SPECIFIC DATA
@@ -712,25 +800,7 @@ export async function buildSRD(mode = 'All') {
                         }
 
                         if (item.items && item.items.size > 0) {
-                            const features = item.items.filter(i => i.type === "feature");
-                            if (features.length > 0) {
-                                featuresHtml = `<h3 style="color: #C9A060; margin-top: 20px;">Features</h3>`;
-
-                                for (const feat of features) {
-                                    const rawForm = feat.system.featureForm || "passive";
-                                    const form = rawForm.charAt(0).toUpperCase() + rawForm.slice(1);
-                                    let cleanDesc = (feat.system.description || "").replace(/<\/?p[^>]*>/g, " ");
-
-                                    featuresHtml += `
-                                        <div class="dh-feature-row">
-                                            <span class="dh-feature-text">
-                                                <strong>[${form}] ${feat.name}:</strong>
-                                                ${cleanDesc}
-                                            </span>
-                                        </div>
-                                    `;
-                                }
-                            }
+                            featuresHtml = renderFeaturesHtml(item.items.filter(i => i.type === "feature"));
                         }
                     }
 
@@ -757,25 +827,7 @@ export async function buildSRD(mode = 'All') {
                         }
 
                         if (item.items && item.items.size > 0) {
-                            const features = item.items.filter(i => i.type === "feature");
-                            if (features.length > 0) {
-                                featuresHtml = `<h3 style="color: #C9A060; margin-top: 20px;">Features</h3>`;
-
-                                for (const feat of features) {
-                                    const rawForm = feat.system.featureForm || "passive";
-                                    const form = rawForm.charAt(0).toUpperCase() + rawForm.slice(1);
-                                    let cleanDesc = (feat.system.description || "").replace(/<\/?p[^>]*>/g, " ");
-
-                                    featuresHtml += `
-                                        <div class="dh-feature-row">
-                                            <span class="dh-feature-text">
-                                                <strong>[${form}] ${feat.name}:</strong>
-                                                ${cleanDesc}
-                                            </span>
-                                        </div>
-                                    `;
-                                }
-                            }
+                            featuresHtml = renderFeaturesHtml(item.items.filter(i => i.type === "feature"));
                         }
                     }
 
@@ -799,6 +851,7 @@ export async function buildSRD(mode = 'All') {
                         <div class="item-description">${desc}</div>
                         ${motivesHtml}
                         ${featuresHtml}
+                        ${questionsHtml}
                         ${imgHtml}
                     `;
 
@@ -823,17 +876,15 @@ export async function buildSRD(mode = 'All') {
                 console.log(`Daggerheart QuickRules | Processing Loot Tables from ${lootTablePackName}...`);
                 const tables = await lootPack.getDocuments();
 
+                // The 2.9.x packs renamed the two original tables ("Consumables" -> "Core Set
+                // Consumables", "Loot" -> "Core Set Items") and added the Hope & Fear ones, so
+                // every table in the pack is rendered instead of matching a fixed pair of names.
                 for (const table of tables) {
-                    let originalName = table.name;
-                    let cleanName = "";
-
-                    if (originalName === "Consumables") {
-                        cleanName = "Consumable Table";
-                    } else if (originalName === "Loot") {
-                        cleanName = "Loot Table";
-                    } else {
-                        continue;
-                    }
+                    const baseName = formatTitle(table.name);
+                    const cleanName = /table$/i.test(baseName) ? baseName : `${baseName} Table`;
+                    const tableDesc = table.description
+                        ? `<div class="item-description">${table.description}</div>`
+                        : "";
 
                     const headerHtml = `
                         <div class="dh-custom-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #dcb15d; margin-bottom: 20px; padding-bottom: 5px;">
@@ -844,12 +895,19 @@ export async function buildSRD(mode = 'All') {
                         </div>
                     `;
 
+                    const results = table.results.contents.sort((a, b) => a.range[0] - b.range[0]);
+
+                    // Text-only tables (Random Objectives) leave every result on the generic die
+                    // icon, so an icon column there is twelve copies of the same placeholder.
+                    const hasIcons = results.some(r => r.img && !/d12-grey|mystery-man/i.test(r.img));
+
                     let tableHtml = `
                         ${headerHtml}
+                        ${tableDesc}
                         <table class="dh-simple-table">
                             <thead>
                                 <tr>
-                                    <th style="width: 50px;">Icon</th>
+                                    ${hasIcons ? `<th style="width: 50px;">Icon</th>` : ""}
                                     <th style="width: 80px;">Range</th>
                                     <th>Item</th>
                                 </tr>
@@ -857,14 +915,10 @@ export async function buildSRD(mode = 'All') {
                             <tbody>
                     `;
 
-                    const results = table.results.contents.sort((a, b) => a.range[0] - b.range[0]);
-
                     for (const result of results) {
                         const range = (result.range[0] === result.range[1])
                             ? result.range[0]
                             : `${result.range[0]}-${result.range[1]}`;
-
-                        const icon = result.img || "icons/svg/mystery-man.svg";
 
                         let label = result.name;
 
@@ -872,11 +926,19 @@ export async function buildSRD(mode = 'All') {
                             if (result.documentUuid) {
                                 label = `@UUID[${result.documentUuid}]{${result.name}}`;
                             }
+                        } else if (!label) {
+                            // Text results (Random Objectives) leave `name` empty and carry the
+                            // entry itself in `description`.
+                            label = result.description || "";
                         }
+
+                        const iconCell = hasIcons
+                            ? `<td style="text-align: center;"><img src="${result.img || "icons/svg/mystery-man.svg"}" width="32" height="32" style="border:0;"></td>`
+                            : "";
 
                         tableHtml += `
                             <tr>
-                                <td style="text-align: center;"><img src="${icon}" width="32" height="32" style="border:0;"></td>
+                                ${iconCell}
                                 <td style="text-align: center; font-weight: bold;">${range}</td>
                                 <td>${label}</td>
                             </tr>
@@ -952,19 +1014,21 @@ export async function buildSRD(mode = 'All') {
             if (domainPack) {
                 console.log("Daggerheart QuickRules | Building Domain Summaries...");
                 const allCards = await domainPack.getDocuments();
-                const domains = ["Arcana", "Blade", "Bone", "Codex", "Grace", "Midnight", "Sage", "Splendor", "Valor"];
+                // Derived from the cards themselves so a domain introduced by a later release
+                // (Dread, from Hope & Fear) gets its summary page without a code change.
+                const domainCards = allCards.filter(i => i.type === "domainCard" && i.system?.domain);
+                const domains = [...new Set(domainCards.map(i => formatTitle(String(i.system.domain))))].sort();
 
                 for (const domainName of domains) {
-                    const cards = allCards.filter(i => {
-                        const d = i.system.domain || "";
-                        return d.toLowerCase() === domainName.toLowerCase() && i.type === "domainCard";
-                    });
+                    const cards = domainCards.filter(i => String(i.system.domain).toLowerCase() === domainName.toLowerCase());
 
                     if (cards.length === 0) continue;
 
                     let summaryHtml = `<h1>${domainName} - All Cards</h1>`;
 
-                    for (let lvl = 1; lvl <= 10; lvl++) {
+                    const maxLevel = Math.max(10, ...cards.map(c => Number(c.system.level) || 0));
+
+                    for (let lvl = 1; lvl <= maxLevel; lvl++) {
                         const levelCards = cards.filter(c => Number(c.system.level) === lvl);
 
                         if (levelCards.length > 0) {
@@ -996,6 +1060,41 @@ export async function buildSRD(mode = 'All') {
             }
         } catch (err) {
             console.error("Daggerheart QuickRules | Error building Domain Summaries:", err);
+        }
+
+        // --- TRANSFORMATION SUMMARY PAGE ---
+        try {
+            const transformationPack = game.packs.get("daggerheart.transformations");
+            if (transformationPack) {
+                console.log("Daggerheart QuickRules | Building Transformation Summary...");
+                const docs = await transformationPack.getDocuments();
+                const transformations = docs
+                    .filter(d => d.type === "transformation")
+                    .sort((a, b) => a.name.localeCompare(b.name));
+
+                if (transformations.length > 0) {
+                    let summaryHtml = `<h1>Transformations</h1><ul class="dh-sub-list">`;
+
+                    for (const transformation of transformations) {
+                        const cleanDesc = htmlToPlainText(transformation.system?.description || "");
+                        summaryHtml += `
+                            <li style="margin-bottom: 8px;">
+                                <strong>${transformation.name}:</strong> ${cleanDesc}
+                                <span style="white-space: nowrap;">@UUID[${transformation.uuid}]{Open}</span>
+                            </li>`;
+                    }
+                    summaryHtml += `</ul>`;
+
+                    newPagesData.push({
+                        name: "Transformations",
+                        text: { content: summaryHtml, format: 1 },
+                        title: { show: false, level: 1 },
+                        flags: { [MODULE_ID]: { type: "rule" } }
+                    });
+                }
+            }
+        } catch (err) {
+            console.error("Daggerheart QuickRules | Error building Transformation Summary:", err);
         }
     }
 

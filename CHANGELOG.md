@@ -1,3 +1,31 @@
+# 0.2.6
+
+Support for the **Hope & Fear** content the Daggerheart system ships from 2.9.x. The SRD journal
+itself was not updated by the system, so *Rebuild SRD - Rules* is unchanged — everything below
+comes from the compendiums and needs *Rebuild SRD - All*.
+
+- [Added] **Transformations** (`daggerheart.transformations`): a page per transformation, tagged
+  `Transformation`, with its Features and its Questions block, plus a page per feature tagged
+  `Transformation Feature`. Their features are linked by UUID instead of embedded, so they are
+  resolved before rendering. Also exported by *Generate JSON*, and a "Transformations" summary
+  page lists all six
+- [Added] **Dread** domain summary — the domain list is now derived from the cards themselves, so
+  a domain added by a future release gets its "*X* - All Cards" page without a code change
+- [Fixed] **Roll tables produced no pages at all.** The build matched the table names
+  `Consumables` and `Loot`, which 2.9.x renamed to `Core Set Consumables` and `Core Set Items`.
+  Every table in the pack is now rendered, which also picks up the new `Additional Consumables`,
+  `Additional Items` and `Random Objectives`
+- [Fixed] Text results in a roll table (`Random Objectives`) rendered as blank rows — their text
+  lives in `description`, not `name`. Tables with no real icons also drop the icon column instead
+  of repeating the same placeholder die on every row
+- [Changed] `daggerheart.transformations` added to the packs the Quick Rules screen treats as
+  compendium content, so the new pages answer to the "compendiums" filter
+- [Changed] README attribution now cites the **Daggerheart System Reference Document 2.0**, the
+  version the Hope & Fear material is published under
+
+The new classes, subclasses, ancestries and communities needed no change — the build already walks
+whatever the packs contain.
+
 # 0.2.5
 
 - [Removed] AI-generated `avatar.webp` and its use as the empty-state illustration (no longer permitted); the empty-state panel now shows title/subtitle/text only
