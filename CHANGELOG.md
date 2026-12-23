@@ -15,6 +15,7 @@
 - [Fixed] The system's white adversary and environment icons are visible on the light theme
 - [Fixed] Deep search no longer matches link codes
 - [Fixed] Favorites survive a rebuild of the SRD and of the custom content
+- [Fixed] Players no longer see the *Adversaries by Type* page, and the list follows the permissions of each compendium
 
 # 0.2.6
 

@@ -109,7 +109,7 @@ async function rollTablePage(table) {
         content = { columns: ["Range", "Result"], rows: results.map(r => [range(r), r.description || foundry.utils.escapeHTML(r.name)]) };
     }
 
-    return summaryPage({ name, uuid: table.uuid, description: table.description, tables: [content] });
+    return summaryPage({ name, uuid: table.uuid, description: table.description, tables: [content] }, table.pack);
 }
 
 /**
@@ -135,7 +135,7 @@ function weaponSummaryPage(weapons) {
             });
         }
     }
-    return summaryPage({ name: "Weapons by Tier", tables });
+    return summaryPage({ name: "Weapons by Tier", tables }, "daggerheart.weapons");
 }
 
 /**
@@ -154,7 +154,7 @@ function armorSummaryPage(armors) {
                 return [linkTo(armor), thresholds, score, featureNames(armor)];
             })
     }));
-    return summaryPage({ name: "Armor by Tier", tables });
+    return summaryPage({ name: "Armor by Tier", tables }, "daggerheart.armors");
 }
 
 function tiersOf(items) {
@@ -165,13 +165,16 @@ function featureNames(item) {
     return itemFeatureConfigs(item).map(({ label }) => foundry.utils.escapeHTML(_loc(label))).join(", ") || "-";
 }
 
-/** @param {object} page - See `renderTablePage`. */
-async function summaryPage(page) {
+/**
+ * @param {object} page - See `renderTablePage`.
+ * @param {string} sourcePack - The compendium the page tells about. Only users who can see it get the page.
+ */
+async function summaryPage(page, sourcePack) {
     return {
         name: page.name,
         text: { content: await renderTablePage(page), format: 1 },
         title: { show: false, level: 1 },
-        flags: { [MODULE_ID]: { type: "rule" } }
+        flags: { [MODULE_ID]: { type: "rule", sourcePack } }
     };
 }
 
@@ -771,7 +774,7 @@ export async function buildSRD(mode = 'All') {
                     name: "Adversaries by Type",
                     text: { content: summaryHtml, format: 1 },
                     title: { show: false, level: 1 },
-                    flags: { [MODULE_ID]: { type: "rule" } }
+                    flags: { [MODULE_ID]: { type: "rule", sourcePack: "daggerheart.adversaries" } }
                 });
             }
         } catch (e) {
@@ -824,7 +827,7 @@ export async function buildSRD(mode = 'All') {
                         name: `${domainName} - All Cards`,
                         text: { content: summaryHtml, format: 1 },
                         title: { show: false, level: 1 },
-                        flags: { [MODULE_ID]: { type: "rule" } }
+                        flags: { [MODULE_ID]: { type: "rule", sourcePack: "daggerheart.domains" } }
                     });
                 }
             }
@@ -859,7 +862,7 @@ export async function buildSRD(mode = 'All') {
                         name: "Transformations",
                         text: { content: summaryHtml, format: 1 },
                         title: { show: false, level: 1 },
-                        flags: { [MODULE_ID]: { type: "rule" } }
+                        flags: { [MODULE_ID]: { type: "rule", sourcePack: "daggerheart.transformations" } }
                     });
                 }
             }

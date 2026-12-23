@@ -325,14 +325,6 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
     async _buildPageCache() {
         const defaultFilters = { rules: true, compendiums: true, custom: true };
         const filters = game.user.getFlag(MODULE_ID, "filters") ?? defaultFilters;
-        const isGM = game.user.isGM;
-        const hiddenPacks = isGM ? [] : ["daggerheart.adversaries", "daggerheart.environments"];
-        const compendiumPacks = [
-            "daggerheart.classes", "daggerheart.subclasses", "daggerheart.domains", "daggerheart.ancestries",
-            "daggerheart.communities", "daggerheart.beastforms", "daggerheart.weapons", "daggerheart.armors",
-            "daggerheart.consumables", "daggerheart.loot", "daggerheart.adversaries", "daggerheart.environments",
-            "daggerheart.transformations"
-        ];
         let pages = [];
         this._pageMap = new Map();
         this._pageMetadata = new Map();
@@ -347,7 +339,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
                 const isRule = type === "rule";
                 // The map holds every page, so a page the GM shows opens even when the list leaves it out.
                 const listed = (isRule || !sourcePack ? filters.rules : filters.compendiums)
-                    && (isGM || !hiddenPacks.includes(sourcePack));
+                    && (!sourcePack || game.packs.get(sourcePack)?.visible);
                 if (listed) pages.push(p);
                 this._pageMap.set(p.id, p);
                 this._pageMetadata.set(p.id, {
@@ -355,7 +347,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
                     sourcePack,
                     category: qrFlags.category,
                     order: qrFlags.order,
-                    isCompendium: !!(sourcePack && compendiumPacks.includes(sourcePack)),
+                    isCompendium: !!sourcePack && !isRule,
                     isCustom: !type && !sourcePack,
                     firstLetter: p.name.charAt(0).toUpperCase()
                 });
