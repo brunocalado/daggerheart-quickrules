@@ -1,3 +1,11 @@
+/*!
+ * Daggerheart: Quick Rules
+ * Copyright (c) 2026 https://github.com/brunocalado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3.
+ */
+
 import { DaggerheartQuickRules } from "./quickrules.js";
 import { DaggerheartManageContent } from "./manage-content.js";
 import { MODULE_ID } from "./constants.js";
@@ -65,7 +73,7 @@ Hooks.once("init", () => {
         scope: "client",
         config: true,
         type: Boolean,
-        default: false, // Default: OFF
+        default: false,
         onChange: () => {
              // Re-run toggle to update classes
             if (game.settings.get(MODULE_ID, "showFloatingButton")) {
@@ -74,25 +82,22 @@ Hooks.once("init", () => {
         }
     });
 
-    // --- NOVO: Button Position Setting (Hidden) ---
-    // Armazena as coordenadas X/Y localmente por usuário
     game.settings.register(MODULE_ID, "floatingButtonPosition", {
         scope: "client",
-        config: false, // Não aparece no menu de configurações
+        config: false,
         type: Object,
         default: { left: 20, top: 100 }
     });
 
     // --- Force Open Request Setting ---
-    // Registration of "forceOpenRequest" to synchronize window opening
+    // Changing it opens the window on every client.
     game.settings.register(MODULE_ID, "forceOpenRequest", {
         name: "Force Open Request",
-        scope: "world",     // Syncs between all clients (GM and Players)
-        config: false,      // Does not appear in the settings menu
+        scope: "world",
+        config: false,
         default: {},
         type: Object,
         onChange: (value) => {
-            // This function runs on ALL connected clients when the value changes
             if (!value?.pageId) return;
             // The setting is stored, so only a request from the last seconds opens the window.
             if (Date.now() - (value.time ?? 0) > 10000) return;
@@ -100,12 +105,11 @@ Hooks.once("init", () => {
         }
     });
 
-    // --- KEYBINDING REGISTRATION (NEW) ---
+    // --- Keybinding ---
     game.keybindings.register(MODULE_ID, "openQuickRules", {
         name: "Open Quick Rules",
         hint: "Toggle the Quick Rules window.",
         editable: [
-            // FIXED: Updated for Foundry V13. KeyboardManager is now under foundry.helpers.interaction
             { key: "KeyD", modifiers: [foundry.helpers.interaction.KeyboardManager.MODIFIER_KEYS.SHIFT] }
         ],
         onDown: () => {
@@ -133,8 +137,7 @@ Hooks.once("ready", () => {
 
 
 // Hook to add button to Journal Notes sidebar (right side)
-Hooks.on("renderJournalDirectory", (_app, element, _data) => {
-    const html = element instanceof jQuery ? element[0] : element;
+Hooks.on("renderJournalDirectory", (_app, html) => {
     if (html.querySelector('#dh-journal-quickrules-btn')) return;
 
     const actionButtons = html.querySelector(".header-actions");
@@ -149,10 +152,7 @@ Hooks.on("renderJournalDirectory", (_app, element, _data) => {
     btn.innerHTML = `<i class="fas fa-book-open"></i> Quick Rules`;
     btn.title = "Open Daggerheart Quick Rules";
 
-    btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        if (window.QuickRules) window.QuickRules.Open();
-    });
+    btn.addEventListener("click", () => DaggerheartQuickRules.Open());
 
     actionButtons.appendChild(btn);
 });
@@ -166,17 +166,12 @@ Hooks.on("getSceneControlButtons", (controls) => {
         title: "Daggerheart Quick Rules",
         icon: "fa-solid fa-book-open",
         button: true,
-        onChange: () => {
-            if (window.QuickRules) window.QuickRules.Open();
-        }
+        onChange: () => DaggerheartQuickRules.Open()
     };
 });
 
 // Hook to add button to Daggerheart Menu (sidebar)
-Hooks.on("renderDaggerheartMenu", (app, element, data) => {
-    // V13 Safety check: element is HTMLElement
-    const html = element instanceof jQuery ? element[0] : element;
-
+Hooks.on("renderDaggerheartMenu", (_app, html) => {
     const myButton = document.createElement("button");
     myButton.type = "button";
     myButton.innerHTML = `<i class="fas fa-book-open"></i> Open Quick Rules`; 
@@ -184,13 +179,7 @@ Hooks.on("renderDaggerheartMenu", (app, element, data) => {
     myButton.style.marginTop = "10px";
     myButton.style.width = "100%";
     
-    myButton.onclick = () => {
-        if (window.QuickRules) {
-            window.QuickRules.Open();
-        } else {
-            ui.notifications.error("Quick Rules module not fully initialized.");
-        }
-    };
+    myButton.addEventListener("click", () => DaggerheartQuickRules.Open());
 
     const fieldset = html.querySelector("fieldset");
     if (fieldset) {

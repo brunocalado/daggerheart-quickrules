@@ -6,7 +6,7 @@
  * it under the terms of the GNU General Public License version 3.
  */
 
-/* Scoped to the Manage Content window (see CLAUDE.md §12). */
+/* Scoped to the Manage Content window. */
 .dh-manage-content-window {
     --dh-accent: #dcb15d;
     --dh-added: #5fbf5f;

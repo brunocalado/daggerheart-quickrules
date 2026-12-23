@@ -1,3 +1,11 @@
+/*!
+ * Daggerheart: Quick Rules
+ * Copyright (c) 2026 https://github.com/brunocalado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3.
+ */
+
 /* --- Daggerheart Quick Rules Theme --- */
 /* ISOLATION MODE: All styles are strictly scoped to the window classes */
 
@@ -5,22 +13,15 @@
    MAIN QUICK RULES WINDOW (.daggerheart-quickrules-window)
    ========================================================================= */
 
-/* Main Layout */
-.daggerheart-quickrules-window .window-content {
+/* Main Layout. The container is the window content itself. */
+.daggerheart-quickrules-window .dh-quickrules-container {
+    display: flex;
+    flex-direction: row;
+    gap: 0;
     padding: 0;
     overflow: hidden;
     background: #100f0f; /* Default Dark Background */
     color: #ffffff;
-    display: flex;
-    flex-direction: column;
-}
-
-.daggerheart-quickrules-window .dh-quickrules-container {
-    display: flex;
-    flex-direction: row; 
-    height: 100%;
-    width: 100%;
-    overflow: hidden;
 }
 
 /* --- LIGHT MODE / WHITE MODE OVERRIDES --- */
@@ -71,6 +72,19 @@
 }
 
 /* Buttons */
+.daggerheart-quickrules-window .dh-view-modes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.daggerheart-quickrules-window .dh-divider {
+    flex: 0 0 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: #888;
+}
+
 .daggerheart-quickrules-window .dh-mode-btn {
     background: #333;
     border: 1px solid #555;
@@ -394,13 +408,13 @@
     color: #000;
 }
 
-.daggerheart-quickrules-window .dh-control-btn.disabled {
+.daggerheart-quickrules-window .dh-control-btn:disabled {
     opacity: 0.5;
     cursor: default;
     background: #222;
     border-color: #333;
 }
-.daggerheart-quickrules-window .dh-quickrules-container.light .dh-control-btn.disabled {
+.daggerheart-quickrules-window .dh-quickrules-container.light .dh-control-btn:disabled {
     background: #eee;
     border-color: #ddd;
     color: #999;
@@ -432,6 +446,22 @@
     
     /* Enable text selection */
     user-select: text; 
+}
+
+.daggerheart-quickrules-window .dh-quickrules-container .journal-entry-page.dh-image-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+    background: #000;
+}
+
+.daggerheart-quickrules-window .dh-image-page img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border: none;
 }
 
 /* Light mode scoping logic is already specific (starts with .dh-quickrules-container) */
@@ -758,6 +788,12 @@
 }
 
 /* Empty State Styles */
+.daggerheart-quickrules-window .dh-empty-list {
+    padding: 10px;
+    text-align: center;
+    color: #777;
+}
+
 .daggerheart-quickrules-window .dh-empty-state-container {
     text-align: center; 
     color: #ddd; /* Better Contrast for Dark Mode */
@@ -926,4 +962,43 @@ body #dh-journal-quickrules-btn:hover {
     color: #fff;
     border-color: #fff;
     box-shadow: 0 0 6px rgba(220, 177, 93, 0.5);
+}
+
+/* --- CHAT CARD --- */
+.dh-quickrules-card {
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 2px solid #c9a060;
+    border-radius: 8px;
+    background: #222;
+}
+
+.dh-quickrules-card .card-header {
+    padding: 8px;
+    border-bottom: 2px solid #c9a060;
+    background: #191919;
+}
+
+.dh-quickrules-card .card-header h3 {
+    margin: 0;
+    border: none;
+    color: #c9a060;
+    font-family: "Modesto Condensed", "Aleo", serif;
+    font-size: 1.4em;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.dh-quickrules-card .card-content {
+    padding: 20px;
+    color: #e0e0e0;
+    font-family: "Signika", sans-serif;
+}
+
+.dh-quickrules-card .card-content :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 10px;
+    border-bottom: 1px solid #5e4b2a;
+    color: #dcb15d;
 }

@@ -1,3 +1,11 @@
+/*!
+ * Daggerheart: Quick Rules
+ * Copyright (c) 2026 https://github.com/brunocalado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3.
+ */
+
 /**
  * Single source of truth for the module ID.
  * Import this constant in every script file — never write the ID as a string literal.

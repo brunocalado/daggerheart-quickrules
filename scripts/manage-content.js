@@ -17,7 +17,6 @@ import {
 import { replaceKeyedPages } from "./helpers.js";
 import { renderDocumentPage } from "./page-renderer.js";
 import { DaggerheartQuickRules } from "./quickrules.js";
-import { buildSRD } from "./quickrules-builder.js";
 
 /**
  * GM-only Settings screen for managing Quick Rules content.
@@ -27,7 +26,6 @@ import { buildSRD } from "./quickrules-builder.js";
  * rebuild the custom-content world compendium. The "SRD Build" tab rebuilds the bundled
  * SRD reference.
  *
- * Leaf class — intentionally no `BASE_APPLICATION` (see CLAUDE.md §3).
  * @extends {foundry.applications.api.ApplicationV2}
  */
 export class DaggerheartManageContent extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -233,7 +231,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
     /*  Drag & drop (drop zone only)                                       */
     /* ------------------------------------------------------------------ */
 
-    /** @override — attach the drop-zone listeners (CLAUDE.md §3: non-action DOM listeners here). */
+    /** @override */
     _onRender(context, options) {
         const dropZone = this.element.querySelector(".dh-drop-zone");
         if (!dropZone) return;
@@ -532,8 +530,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
         button.disabled = true;
         if (icon) icon.className = "fas fa-spinner fa-spin";
         try {
-            await buildSRD(mode);
-            await DaggerheartQuickRules.current?.refresh();
+            await DaggerheartQuickRules.Build(mode);
         } catch (err) {
             console.error(err);
             ui.notifications.error("Error rebuilding the SRD. Check the console.");
@@ -614,7 +611,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
         }
 
         await replaceKeyedPages(journal, pages);
-        await DaggerheartQuickRules.current?.refresh();
+        await DaggerheartQuickRules.refresh();
         return pages.length;
     }
 
