@@ -1,6 +1,10 @@
 # Unreleased
 
 - [Changed] Releases are now published as GitHub releases (`module.zip` + `module.json`) and registered on foundryvtt.com automatically; the manifest URL moved from the `main` branch to the latest GitHub release
+- [Fixed] Shift+D closes the window when it is open, as its hint says
+- [Fixed] Opening Quick Rules again brings the open window forward and keeps your search and page
+- [Fixed] The open window updates after *Add to Quick Rules* and after an SRD rebuild
+- [Fixed] *Show Players* works when a player's filters hide the page, and on adversary and environment pages
 
 # 0.2.6
 

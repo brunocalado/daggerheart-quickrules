@@ -64,13 +64,29 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
     };
 
     /* --- STATIC SHORTCUTS --- */
+    /** @returns {DaggerheartQuickRules|undefined} The window, when it is open. */
+    static get current() {
+        return foundry.applications.instances.get(MODULE_ID);
+    }
+
     static Open() {
-        const existing = Object.values(ui.windows).find(w => w.id === MODULE_ID);
-        if (existing) {
-            existing.render({ force: true, focus: true });
-        } else {
-            new DaggerheartQuickRules().render({ force: true });
-        }
+        const app = this.current ?? new this();
+        return app.render({ force: true });
+    }
+
+    static Toggle() {
+        return this.current ? this.current.close() : this.Open();
+    }
+
+    /**
+     * Open the window, or reuse it, on a given page.
+     * @param {string} pageId
+     */
+    static async showPage(pageId) {
+        const app = this.current ?? new this();
+        app.viewMode = "all";
+        app.selectedPageId = pageId;
+        await app.render({ force: true });
     }
 
     /**
@@ -106,8 +122,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         await game.user.unsetFlag(MODULE_ID, "theme");
         await game.user.unsetFlag(MODULE_ID, "deepSearch");
 
-        const existing = Object.values(ui.windows).find(w => w.id === MODULE_ID);
-        if (existing) existing.close();
+        await this.current?.close();
 
         ui.notifications.info("Daggerheart Quick Rules | User settings reset.");
     }
@@ -268,14 +283,15 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         return tempDiv.innerHTML;
     }
 
-    async forceNavigateToPage(pageId) {
-        console.log(`Daggerheart QuickRules | Attempting to force navigate to page: ${pageId}`);
-        if (this.viewMode !== 'all') this.viewMode = 'all';
-        if (!this._cachedPages) await this._buildPageCache();
-        this.selectedPageId = pageId;
-        await this.renderPageContent(pageId);
-        // FIX: Replaced bringToTop with bringToFront for AppV2 compatibility
-        this.bringToFront(); 
+    /** Drop everything read from the compendiums and draw again. */
+    async refresh() {
+        _staticJournalCache = null;
+        this._journalEntry = null;
+        this._cachedPages = null;
+        this._pageMap = null;
+        this._pageMetadata = null;
+        this._enrichCache.clear();
+        await this.render();
     }
 
     async _getActiveJournal() {
@@ -328,11 +344,10 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
                 const type = qrFlags.type;
                 const sourcePack = qrFlags.sourcePack;
                 const isRule = type === "rule";
-                if (isRule && !filters.rules) continue;
-                if (sourcePack && !isRule && !filters.compendiums) continue;
-                if (!isRule && !sourcePack && !filters.rules) continue;
-                if (!isGM && sourcePack && hiddenPacks.includes(sourcePack)) continue;
-                pages.push(p);
+                // The map holds every page, so a page the GM shows opens even when the list leaves it out.
+                const listed = (isRule || !sourcePack ? filters.rules : filters.compendiums)
+                    && (isGM || !hiddenPacks.includes(sourcePack));
+                if (listed) pages.push(p);
                 this._pageMap.set(p.id, p);
                 this._pageMetadata.set(p.id, {
                     type,
@@ -345,30 +360,26 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
                 });
             }
         }
-        if (filters.custom) {
-            // Custom content lives in a world-owned compendium created at runtime by the
-            // Manage Content settings screen (see constants.js / manage-content.js).
-            const customPack = game.packs.get(CUSTOM_PACK_ID);
-            if (customPack) {
-                const journals = await customPack.getDocuments();
-                for (const journal of journals) {
-                    for (const page of journal.pages) {
-                        if (page.testUserPermission(game.user, "OBSERVER")) {
-                            pages.push(page);
-                            this._pageMap.set(page.id, page);
-                            const qrFlags = page.flags?.[MODULE_ID] || {};
-                            this._pageMetadata.set(page.id, {
-                                type: qrFlags.type,
-                                sourcePack: qrFlags.sourcePack,
-                                category: qrFlags.category,
-                                order: qrFlags.order,
-                                isCompendium: false,
-                                isCustom: true,
-                                firstLetter: page.name.charAt(0).toUpperCase()
-                            });
-                        }
-                    }
-                }
+        // Custom content lives in a world-owned compendium created at runtime by the
+        // Manage Content settings screen (see constants.js / manage-content.js).
+        const customPack = game.packs.get(CUSTOM_PACK_ID);
+        const customJournals = await customPack?.getDocuments() ?? [];
+        for (const journal of customJournals) {
+            for (const page of journal.pages) {
+                // Ownership decides whether the page is known at all, the filter only whether it is listed.
+                if (!page.testUserPermission(game.user, "OBSERVER")) continue;
+                if (filters.custom) pages.push(page);
+                this._pageMap.set(page.id, page);
+                const qrFlags = page.flags?.[MODULE_ID] || {};
+                this._pageMetadata.set(page.id, {
+                    type: qrFlags.type,
+                    sourcePack: qrFlags.sourcePack,
+                    category: qrFlags.category,
+                    order: qrFlags.order,
+                    isCompendium: false,
+                    isCustom: true,
+                    firstLetter: page.name.charAt(0).toUpperCase()
+                });
             }
         }
         pages.sort((a, b) => a.name.localeCompare(b.name));
@@ -394,7 +405,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         const isGM = game.user.isGM;
         const context = {
             theme,
-            hasPages: false,
+            hasPages: displayPages.length > 0,
             alphabetizedPages: {},
             activeContent: null,
             activePageName: "",
@@ -411,8 +422,6 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
             deepSearch: this.deepSearch,
             isImage: false
         };
-        if (displayPages.length === 0) return context;
-        context.hasPages = true;
 
         // Use Map and pre-computed metadata for active page
         if (this.selectedPageId) {
@@ -638,6 +647,14 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         event.preventDefault();
         if (!this.selectedPageId) {
             ui.notifications.warn("Please select a page first to show to players.");
+            return;
+        }
+        // Only custom pages: the bundled pack is closed to players, yet this window reads it on their clients.
+        const page = this._pageMap.get(this.selectedPageId);
+        const reachesPlayers = page?.pack !== CUSTOM_PACK_ID
+            || game.users.some(u => !u.isGM && page.testUserPermission(u, "OBSERVER"));
+        if (!reachesPlayers) {
+            ui.notifications.warn("Players do not have permission to see this custom page.");
             return;
         }
         await game.settings.set(MODULE_ID, "forceOpenRequest", {

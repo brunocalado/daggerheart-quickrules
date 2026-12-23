@@ -14,6 +14,7 @@ import {
     CUSTOM_PACK_LABEL,
     CUSTOM_JOURNAL_NAME
 } from "./constants.js";
+import { DaggerheartQuickRules } from "./quickrules.js";
 import { buildSRD } from "./quickrules-builder.js";
 
 /**
@@ -530,6 +531,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
         if (icon) icon.className = "fas fa-spinner fa-spin";
         try {
             await buildSRD(mode);
+            await DaggerheartQuickRules.current?.refresh();
         } catch (err) {
             console.error(err);
             ui.notifications.error("Error rebuilding the SRD. Check the console.");
@@ -618,21 +620,8 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
             await journal.createEmbeddedDocuments("JournalEntryPage", pages.slice(i, i + batchSize));
         }
 
-        this._refreshQuickRules();
+        await DaggerheartQuickRules.current?.refresh();
         return pages.length;
-    }
-
-    /**
-     * Invalidate the cache of any open Quick Rules window and re-render it.
-     */
-    _refreshQuickRules() {
-        const app = Object.values(ui.windows).find(w => w.id === MODULE_ID);
-        if (!app) return;
-        app._cachedPages = null;
-        app._pageMap = null;
-        app._pageMetadata = null;
-        app._enrichCache?.clear();
-        app.render();
     }
 
     /* ------------------------------------------------------------------ */

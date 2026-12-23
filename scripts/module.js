@@ -93,28 +93,10 @@ Hooks.once("init", () => {
         type: Object,
         onChange: (value) => {
             // This function runs on ALL connected clients when the value changes
-            if (!value || !value.pageId) return;
-
-            // Checks if the request is recent (avoids opening on F5 if the setting was saved)
-            const timeDiff = Date.now() - (value.time || 0);
-            if (timeDiff > 10000) return; // Ignores if the request is older than 10 seconds
-
-            // Finds the window if it is already open
-            const existingApp = Object.values(ui.windows).find(w => w.id === MODULE_ID);
-
-            if (existingApp) {
-                // If already open, focus on it and navigate to the page
-                // V13 AppV2: render takes an options object, not a boolean
-                existingApp.render({ focus: true });
-                existingApp.forceNavigateToPage(value.pageId);
-            } else {
-                // If closed, creates a new instance, renders, and navigates
-                // V13 AppV2: render takes an options object
-                new DaggerheartQuickRules().render({ force: true }).then(app => {
-                    // Small delay to ensure the DOM rendered before navigating/scrolling
-                    setTimeout(() => app.forceNavigateToPage(value.pageId), 100);
-                });
-            }
+            if (!value?.pageId) return;
+            // The setting is stored, so only a request from the last seconds opens the window.
+            if (Date.now() - (value.time ?? 0) > 10000) return;
+            DaggerheartQuickRules.showPage(value.pageId);
         }
     });
 
@@ -127,13 +109,7 @@ Hooks.once("init", () => {
             { key: "KeyD", modifiers: [foundry.helpers.interaction.KeyboardManager.MODIFIER_KEYS.SHIFT] }
         ],
         onDown: () => {
-            // Check if we should toggle (close if open) or just open
-            const existingApp = Object.values(ui.windows).find(w => w.id === MODULE_ID);
-            if (existingApp) {
-                existingApp.close();
-            } else {
-                DaggerheartQuickRules.Open();
-            }
+            DaggerheartQuickRules.Toggle();
             return true; // Consumes the event
         },
         restricted: false, // Available to all users (GM and Players)
