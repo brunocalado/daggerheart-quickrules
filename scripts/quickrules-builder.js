@@ -4,6 +4,7 @@
  */
 
 import { MODULE_ID } from "./constants.js";
+import { replaceKeyedPages } from "./helpers.js";
 import {
     armorFacts, domainLabel, itemFeatureConfigs, linkedFeatures, renderDocumentPage, renderTablePage, weaponFacts
 } from "./page-renderer.js";
@@ -681,7 +682,7 @@ export async function buildSRD(mode = 'All') {
                                         name: pageTitle,
                                         text: { content: pageHtml, format: 1 },
                                         title: { show: false, level: 1 },
-                                        flags: { [MODULE_ID]: { sourcePack: packName, category: "Spell" } }
+                                        flags: { [MODULE_ID]: { sourcePack: packName, category: "Spell", key: `spell:${item.uuid}:${pageTitle}` } }
                                     });
                                 }
                             }
@@ -694,7 +695,7 @@ export async function buildSRD(mode = 'All') {
                         name: formatTitle(item.name),
                         text: { content: await renderDocumentPage(item), format: 1 },
                         title: { show: false, level: 1 },
-                        flags: { [MODULE_ID]: { sourcePack: packName, category } }
+                        flags: { [MODULE_ID]: { sourcePack: packName, category, key: `doc:${item.uuid}` } }
                     });
                 }
             } catch (err) {
@@ -868,15 +869,17 @@ export async function buildSRD(mode = 'All') {
     }
 
     if (newPagesData.length > 0) {
-        if (targetJournal.pages.size > 0) {
-            const pageIds = targetJournal.pages.map(p => p.id);
-            await targetJournal.deleteEmbeddedDocuments("JournalEntryPage", pageIds);
+        // Rules, tables and summaries have no document of their own, so they are told apart by name and by
+        // their place among the pages of that name.
+        const seen = new Map();
+        for (const page of newPagesData) {
+            const flags = page.flags[MODULE_ID];
+            if (flags.key) continue;
+            const count = (seen.get(page.name) ?? 0) + 1;
+            seen.set(page.name, count);
+            flags.key = `rule:${page.name}:${count}`;
         }
-        const batchSize = 50;
-        for (let i = 0; i < newPagesData.length; i += batchSize) {
-            const batch = newPagesData.slice(i, i + batchSize);
-            await targetJournal.createEmbeddedDocuments("JournalEntryPage", batch);
-        }
+        await replaceKeyedPages(targetJournal, newPagesData);
         console.log(`Daggerheart QuickRules | Build Complete!`);
         targetJournal.sheet.render(true);
     } else {

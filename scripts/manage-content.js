@@ -14,6 +14,7 @@ import {
     CUSTOM_PACK_LABEL,
     CUSTOM_JOURNAL_NAME
 } from "./constants.js";
+import { replaceKeyedPages } from "./helpers.js";
 import { renderDocumentPage } from "./page-renderer.js";
 import { DaggerheartQuickRules } from "./quickrules.js";
 import { buildSRD } from "./quickrules-builder.js";
@@ -612,15 +613,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
             }
         }
 
-        // Wipe existing pages, then recreate in batches.
-        if (journal.pages.size > 0) {
-            await journal.deleteEmbeddedDocuments("JournalEntryPage", journal.pages.map(p => p.id));
-        }
-        const batchSize = 20;
-        for (let i = 0; i < pages.length; i += batchSize) {
-            await journal.createEmbeddedDocuments("JournalEntryPage", pages.slice(i, i + batchSize));
-        }
-
+        await replaceKeyedPages(journal, pages);
         await DaggerheartQuickRules.current?.refresh();
         return pages.length;
     }
@@ -643,7 +636,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
             ...(isImage ? { src: page.src } : { text: { content: page.text?.content ?? "", format: 1 } }),
             title: { show: false },
             ownership: foundry.utils.deepClone(ownership),
-            flags: { [MODULE_ID]: { category: "Journal" } }
+            flags: { [MODULE_ID]: { category: "Journal", key: `doc:${page.uuid}` } }
         };
     }
 
@@ -662,7 +655,7 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
             text: { content: await renderDocumentPage(doc), format: 1 },
             title: { show: false },
             ownership: foundry.utils.deepClone(ownership),
-            flags: { [MODULE_ID]: { category } }
+            flags: { [MODULE_ID]: { category, key: `doc:${doc.uuid}` } }
         };
     }
 }

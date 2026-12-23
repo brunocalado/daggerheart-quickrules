@@ -14,6 +14,7 @@
 - [Fixed] Adversary pages show names and damage where they showed `@Lookup[...]`
 - [Fixed] The system's white adversary and environment icons are visible on the light theme
 - [Fixed] Deep search no longer matches link codes
+- [Fixed] Favorites survive a rebuild of the SRD and of the custom content
 
 # 0.2.6
 
