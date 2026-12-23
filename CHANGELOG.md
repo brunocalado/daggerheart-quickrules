@@ -6,6 +6,14 @@
 - [Fixed] The open window updates after *Add to Quick Rules* and after an SRD rebuild
 - [Fixed] *Show Players* works when a player's filters hide the page, and on adversary and environment pages
 - [Fixed] Custom pages made from characters, NPCs and journal images show their content
+- [Added] Weapon and armor pages show tier, trait, range, damage, burden, thresholds, score and features
+- [Added] Class, subclass, ancestry, community and beastform pages list their features
+- [Added] Adversary and environment pages use the system's stat block, with attack, thresholds and experiences
+- [Added] *Weapons by Tier* and *Armor by Tier* pages
+- [Added] Loot and consumable tables show what each item does, and every page names its source book
+- [Fixed] Adversary pages show names and damage where they showed `@Lookup[...]`
+- [Fixed] The system's white adversary and environment icons are visible on the light theme
+- [Fixed] Deep search no longer matches link codes
 
 # 0.2.6
 

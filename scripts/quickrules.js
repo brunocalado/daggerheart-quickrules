@@ -24,6 +24,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         this._pageMetadata = null;
         this._journalEntry = null;
         this._enrichCache = new Map();
+        this._searchTexts = new Map();
     }
 
     /** @override */
@@ -233,7 +234,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
                     <i class="fas fa-comment-alt"></i> Send to Chat
                 </button>
             </div>
-            <div class="journal-entry-page" ${containerStyle}>
+            <div class="journal-entry-page themed theme-${theme}" ${containerStyle}>
                 ${contentBody}
             </div>
         `;
@@ -385,6 +386,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         pages.sort((a, b) => a.name.localeCompare(b.name));
         this._cachedPages = pages;
         this._enrichCache.clear();
+        this._searchTexts.clear();
     }
 
     async _prepareContext(options) {
@@ -499,6 +501,26 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         }
     }
 
+    /**
+     * The words a reader sees on a page, in lower case. Links count by their label, and rolls not at all.
+     * @param {JournalEntryPage} page
+     * @returns {string}
+     */
+    _getSearchText(page) {
+        let text = this._searchTexts.get(page.id);
+        if (text === undefined) {
+            const html = (page.text?.content ?? "")
+                .replace(/<details class="dh-context-details">[\s\S]*?<\/details>/gi, " ")
+                .replace(/<span class="dh-open-link">.*?<\/span>/g, " ")
+                .replace(/<[^>]*>/g, " ");
+            text = foundry.utils.unescapeHTML(html)
+                .replace(/(?:@\w+\[[^\]]*\]|\[\[.*?\]\])(?:\{([^}]*)\})?/g, (_match, label) => label ?? " ")
+                .toLowerCase();
+            this._searchTexts.set(page.id, text);
+        }
+        return text;
+    }
+
     _filterList(query) {
         const term = query.toLowerCase().trim();
         const html = this.element;
@@ -511,17 +533,11 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
         }
         const matches = new Set();
         if (this._cachedPages) {
-            const tagRegex = /<[^>]*>/g; 
-            const contextRegex = /<details class="dh-context-details">[\s\S]*?<\/details>/gi; 
             for (const page of this._cachedPages) {
                 if (page.name.toLowerCase().includes(term)) {
                     matches.add(page.id); continue; 
                 }
-                if (this.deepSearch && page.text && page.text.content) {
-                    let searchableContent = page.text.content.replace(contextRegex, " ");
-                    const plainText = searchableContent.replace(tagRegex, ' ').toLowerCase();
-                    if (plainText.includes(term)) matches.add(page.id);
-                }
+                if (this.deepSearch && this._getSearchText(page).includes(term)) matches.add(page.id);
             }
         }
         items.forEach(item => {
@@ -705,7 +721,7 @@ export class DaggerheartQuickRules extends HandlebarsApplicationMixin(Applicatio
                     ${title}
                 </h3>
             </header>
-            <div class="card-content" style="${styles.body}">
+            <div class="card-content themed theme-dark" style="${styles.body}">
                 ${content}
             </div>
         </div>

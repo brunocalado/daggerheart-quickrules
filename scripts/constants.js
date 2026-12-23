@@ -36,3 +36,9 @@ export const CUSTOM_JOURNAL_NAME = "My Custom Content";
  * @type {string}
  */
 export const PAGE_TEMPLATE = `modules/${MODULE_ID}/templates/page.hbs`;
+
+/**
+ * Template of a page made of tables: roll tables and summaries.
+ * @type {string}
+ */
+export const TABLE_PAGE_TEMPLATE = `modules/${MODULE_ID}/templates/table-page.hbs`;

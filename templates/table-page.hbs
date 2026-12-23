@@ -1,0 +1,18 @@
+<div class="dh-custom-header">
+    <h1>{{name}}</h1>
+    {{#if uuid}}<span class="dh-open-link">@UUID[{{uuid}}]{Open}</span>{{/if}}
+</div>
+{{#if description}}<div class="item-description">{{{description}}}</div>{{/if}}
+{{#each tables as |table|}}
+{{#if table.label}}<h2>{{table.label}}</h2>{{/if}}
+<table class="dh-simple-table">
+    <thead>
+        <tr>{{#each table.columns as |column|}}<th>{{column}}</th>{{/each}}</tr>
+    </thead>
+    <tbody>
+        {{#each table.rows as |row|}}
+        <tr>{{#each row as |cell|}}<td>{{{cell}}}</td>{{/each}}</tr>
+        {{/each}}
+    </tbody>
+</table>
+{{/each}}

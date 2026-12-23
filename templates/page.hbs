@@ -2,20 +2,22 @@
     <h1>{{name}}</h1>
     <span class="dh-open-link">@UUID[{{uuid}}]{Open}</span>
 </div>
+{{#if statBlock}}<div class="dh-stat-block">{{{statBlock}}}</div>{{/if}}
 {{#each rows as |row|}}
 <div class="dh-adversary-stats">
-    {{#each row as |stat|}}<span class="dh-stat">{{#if stat.label}}<strong>{{stat.label}}:</strong> {{/if}}<span class="dh-stat-value">{{stat.value}}</span></span> {{/each}}
+    {{#each row as |stat|}}<span class="dh-stat"><strong>{{stat.label}}:</strong> <span class="dh-stat-value">{{stat.value}}</span></span> {{/each}}
 </div>
 {{/each}}
 {{#if description}}<div class="item-description">{{{description}}}</div>{{/if}}
+{{#each featureGroups as |group|}}
+<h3>{{group.label}}</h3>
+{{#each group.features as |feature|}}
+<div class="dh-feature-row"><div class="dh-feature-text"><strong>{{#if feature.form}}[{{feature.form}}] {{/if}}{{feature.name}}:</strong> {{{feature.html}}}</div></div>
+{{/each}}
+{{/each}}
 {{#each sections as |section|}}
 <h3>{{section.label}}</h3>
 <div class="dh-motives">{{{section.html}}}</div>
 {{/each}}
-{{#if features.length}}
-<h3>Features</h3>
-{{#each features as |feature|}}
-<div class="dh-feature-row"><div class="dh-feature-text"><strong>[{{feature.form}}] {{feature.name}}:</strong> {{{feature.html}}}</div></div>
-{{/each}}
-{{/if}}
+{{#if source}}<p class="dh-source">{{source}}</p>{{/if}}
 {{#if img}}<div class="dh-img-container"><img src="{{img}}" class="dh-item-img" alt="{{name}}"></div>{{/if}}

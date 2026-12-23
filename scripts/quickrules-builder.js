@@ -4,7 +4,9 @@
  */
 
 import { MODULE_ID } from "./constants.js";
-import { linkedFeatures, renderDocumentPage } from "./page-renderer.js";
+import {
+    armorFacts, domainLabel, itemFeatureConfigs, linkedFeatures, renderDocumentPage, renderTablePage, weaponFacts
+} from "./page-renderer.js";
 
 const PROTECTED_ACRONYMS = ["NPC", "NPCS", "GM", "GMS", "HP", "AP", "DC"];
 const MINOR_WORDS = ["is", "your", "a", "the", "on", "in", "to", "of", "an", "and", "with"];
@@ -71,6 +73,105 @@ function htmlToPlainText(html) {
     } catch (err) {
         return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     }
+}
+
+/** @param {Document} doc */
+function linkTo(doc) {
+    return `@UUID[${doc.uuid}]{${foundry.utils.escapeHTML(doc.name)}}`;
+}
+
+/**
+ * The page of a roll table, with what each result does next to its name.
+ * @param {RollTable} table
+ * @returns {Promise<object>}
+ */
+async function rollTablePage(table) {
+    const baseName = formatTitle(table.name);
+    const name = /table$/i.test(baseName) ? baseName : `${baseName} Table`;
+    const results = table.results.contents.sort((a, b) => a.range[0] - b.range[0]);
+    const range = ({ range: [low, high] }) => `<strong>${low === high ? low : `${low}-${high}`}</strong>`;
+
+    let content;
+    if (results.some(r => r.documentUuid)) {
+        const items = await Promise.all(results.map(r => r.documentUuid ? foundry.utils.fromUuid(r.documentUuid) : null));
+        content = {
+            columns: ["", "Range", "Item", "Description"],
+            rows: results.map((result, i) => [
+                `<img src="${items[i]?.img ?? result.img}" alt="">`,
+                range(result),
+                items[i] ? linkTo(items[i]) : foundry.utils.escapeHTML(result.name),
+                items[i]?.system.description ?? result.description
+            ])
+        };
+    } else {
+        // Text results carry the entry in their description and share one generic die icon.
+        content = { columns: ["Range", "Result"], rows: results.map(r => [range(r), r.description || foundry.utils.escapeHTML(r.name)]) };
+    }
+
+    return summaryPage({ name, uuid: table.uuid, description: table.description, tables: [content] });
+}
+
+/**
+ * @param {Item[]} weapons
+ * @returns {Promise<object>}
+ */
+function weaponSummaryPage(weapons) {
+    const tables = [];
+    for (const tier of tiersOf(weapons)) {
+        for (const slot of ["primaryWeapon", "secondaryWeapon"]) {
+            const rows = weapons
+                .filter(w => w.system.tier === tier && w.system.secondary === (slot === "secondaryWeapon"))
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map(weapon => {
+                    const { trait, range, damage, burden } = weaponFacts(weapon);
+                    return [linkTo(weapon), trait, range, damage, burden, featureNames(weapon)];
+                });
+            if (!rows.length) continue;
+            tables.push({
+                label: `${_loc(`DAGGERHEART.GENERAL.Tiers.${tier}`)} - ${_loc(`DAGGERHEART.ITEMS.Weapon.${slot}.full`)}`,
+                columns: ["Name", "Trait", "Range", "Damage", "Burden", "Features"],
+                rows
+            });
+        }
+    }
+    return summaryPage({ name: "Weapons by Tier", tables });
+}
+
+/**
+ * @param {Item[]} armors
+ * @returns {Promise<object>}
+ */
+function armorSummaryPage(armors) {
+    const tables = tiersOf(armors).map(tier => ({
+        label: _loc(`DAGGERHEART.GENERAL.Tiers.${tier}`),
+        columns: ["Name", "Base Thresholds", "Base Score", "Features"],
+        rows: armors
+            .filter(a => a.system.tier === tier)
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(armor => {
+                const { thresholds, score } = armorFacts(armor);
+                return [linkTo(armor), thresholds, score, featureNames(armor)];
+            })
+    }));
+    return summaryPage({ name: "Armor by Tier", tables });
+}
+
+function tiersOf(items) {
+    return [...new Set(items.map(i => i.system.tier))].sort((a, b) => a - b);
+}
+
+function featureNames(item) {
+    return itemFeatureConfigs(item).map(({ label }) => foundry.utils.escapeHTML(_loc(label))).join(", ") || "-";
+}
+
+/** @param {object} page - See `renderTablePage`. */
+async function summaryPage(page) {
+    return {
+        name: page.name,
+        text: { content: await renderTablePage(page), format: 1 },
+        title: { show: false, level: 1 },
+        flags: { [MODULE_ID]: { type: "rule" } }
+    };
 }
 
 /**
@@ -198,7 +299,7 @@ async function buildJSONExport() {
                     const questions = htmlToPlainText(item.system?.questions || "");
                     if (questions) itemData.questions = questions;
 
-                    const features = await linkedFeatures(item);
+                    const features = (await linkedFeatures(item)).map(f => f.item);
                     if (features.length > 0) {
                         itemData.features = features.map(feat => ({
                             name: feat.name,
@@ -610,83 +711,8 @@ export async function buildSRD(mode = 'All') {
                 console.log(`Daggerheart QuickRules | Processing Loot Tables from ${lootTablePackName}...`);
                 const tables = await lootPack.getDocuments();
 
-                // The 2.9.x packs renamed the two original tables ("Consumables" -> "Core Set
-                // Consumables", "Loot" -> "Core Set Items") and added the Hope & Fear ones, so
-                // every table in the pack is rendered instead of matching a fixed pair of names.
                 for (const table of tables) {
-                    const baseName = formatTitle(table.name);
-                    const cleanName = /table$/i.test(baseName) ? baseName : `${baseName} Table`;
-                    const tableDesc = table.description
-                        ? `<div class="item-description">${table.description}</div>`
-                        : "";
-
-                    const headerHtml = `
-                        <div class="dh-custom-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #dcb15d; margin-bottom: 20px; padding-bottom: 5px;">
-                            <h1 style="border-bottom: none; margin: 0; padding: 0; flex: 1; line-height: 1;">${cleanName}</h1>
-                            <span style="flex: 0 0 auto; margin-left: 10px; font-size: 0.85em; font-family: 'Signika', sans-serif;">
-                                @UUID[${table.uuid}]{Open}
-                            </span>
-                        </div>
-                    `;
-
-                    const results = table.results.contents.sort((a, b) => a.range[0] - b.range[0]);
-
-                    // Text-only tables (Random Objectives) leave every result on the generic die
-                    // icon, so an icon column there is twelve copies of the same placeholder.
-                    const hasIcons = results.some(r => r.img && !/d12-grey|mystery-man/i.test(r.img));
-
-                    let tableHtml = `
-                        ${headerHtml}
-                        ${tableDesc}
-                        <table class="dh-simple-table">
-                            <thead>
-                                <tr>
-                                    ${hasIcons ? `<th style="width: 50px;">Icon</th>` : ""}
-                                    <th style="width: 80px;">Range</th>
-                                    <th>Item</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                    `;
-
-                    for (const result of results) {
-                        const range = (result.range[0] === result.range[1])
-                            ? result.range[0]
-                            : `${result.range[0]}-${result.range[1]}`;
-
-                        let label = result.name;
-
-                        if (result.type === "document" || result.type === 1) {
-                            if (result.documentUuid) {
-                                label = `@UUID[${result.documentUuid}]{${result.name}}`;
-                            }
-                        } else if (!label) {
-                            // Text results (Random Objectives) leave `name` empty and carry the
-                            // entry itself in `description`.
-                            label = result.description || "";
-                        }
-
-                        const iconCell = hasIcons
-                            ? `<td style="text-align: center;"><img src="${result.img || "icons/svg/mystery-man.svg"}" width="32" height="32" style="border:0;"></td>`
-                            : "";
-
-                        tableHtml += `
-                            <tr>
-                                ${iconCell}
-                                <td style="text-align: center; font-weight: bold;">${range}</td>
-                                <td>${label}</td>
-                            </tr>
-                        `;
-                    }
-
-                    tableHtml += `</tbody></table>`;
-
-                    newPagesData.push({
-                        name: cleanName,
-                        text: { content: tableHtml, format: 1 },
-                        title: { show: false, level: 1 },
-                        flags: { [MODULE_ID]: { type: "rule" } }
-                    });
+                    newPagesData.push(await rollTablePage(table));
                 }
             } else {
                 console.warn(`Daggerheart QuickRules | Loot Table Pack '${lootTablePackName}' not found.`);
@@ -697,6 +723,16 @@ export async function buildSRD(mode = 'All') {
         }
 
 
+        // --- EQUIPMENT SUMMARY PAGES ---
+        try {
+            const weapons = await game.packs.get("daggerheart.weapons")?.getDocuments();
+            if (weapons) newPagesData.push(await weaponSummaryPage(weapons.filter(i => i.type === "weapon")));
+            const armors = await game.packs.get("daggerheart.armors")?.getDocuments();
+            if (armors) newPagesData.push(await armorSummaryPage(armors.filter(i => i.type === "armor")));
+        } catch (err) {
+            console.error("Daggerheart QuickRules | Error building equipment summaries:", err);
+        }
+
         // --- GENERATE SUMMARY PAGE: ADVERSARIES BY TYPE ---
         try {
             const advPack = game.packs.get("daggerheart.adversaries");
@@ -705,8 +741,7 @@ export async function buildSRD(mode = 'All') {
                 const grouped = {};
 
                 docs.forEach(d => {
-                    let t = d.system.type || "Other";
-                    t = t.charAt(0).toUpperCase() + t.slice(1);
+                    const t = _loc(CONFIG.DH.ACTOR.allAdversaryTypes()[d.system.type]?.label ?? "Other");
                     if (!grouped[t]) grouped[t] = [];
                     grouped[t].push(d);
                 });
@@ -751,12 +786,12 @@ export async function buildSRD(mode = 'All') {
                 // Derived from the cards themselves so a domain introduced by a later release
                 // (Dread, from Hope & Fear) gets its summary page without a code change.
                 const domainCards = allCards.filter(i => i.type === "domainCard" && i.system?.domain);
-                const domains = [...new Set(domainCards.map(i => formatTitle(String(i.system.domain))))].sort();
+                const domains = [...new Set(domainCards.map(i => i.system.domain))]
+                    .map(id => ({ id, name: domainLabel(id) }))
+                    .sort((a, b) => a.name.localeCompare(b.name));
 
-                for (const domainName of domains) {
-                    const cards = domainCards.filter(i => String(i.system.domain).toLowerCase() === domainName.toLowerCase());
-
-                    if (cards.length === 0) continue;
+                for (const { id, name: domainName } of domains) {
+                    const cards = domainCards.filter(i => i.system.domain === id);
 
                     let summaryHtml = `<h1>${domainName} - All Cards</h1>`;
 

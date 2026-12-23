@@ -518,6 +518,20 @@
     font-size: 0.85em;
 }
 
+/* The page header already has the name. */
+.daggerheart-quickrules-window .dh-stat-block .actor-name,
+.chat-card .dh-stat-block .actor-name {
+    display: none;
+}
+
+.daggerheart-quickrules-window .dh-source,
+.chat-card .dh-source {
+    margin-top: 15px;
+    font-size: 0.85em;
+    font-style: italic;
+    opacity: 0.8;
+}
+
 /* --- ADVERSARY STATS STYLING --- */
 /* Kept somewhat generic for Chat Cards, but scoped for the window */
 .daggerheart-quickrules-window .dh-adversary-stats,
@@ -642,6 +656,21 @@
     background: rgba(255, 255, 255, 0.05);
 }
 
+.daggerheart-quickrules-window .dh-simple-table img {
+    width: 32px;
+    max-width: none; /* Core's 100% lets the column shrink the icon to a line. */
+    height: 32px;
+    border: none;
+}
+
+.daggerheart-quickrules-window .dh-simple-table td > strong {
+    white-space: nowrap;
+}
+
+.daggerheart-quickrules-window .dh-simple-table td p {
+    margin: 0;
+}
+
 /* Light Mode Overrides for Simple Table */
 .daggerheart-quickrules-window .dh-quickrules-container.light .dh-simple-table {
     border: 1px solid #ccc;
@@ -723,6 +752,11 @@
     box-shadow: 0 0 10px rgba(0,0,0,0.2);
 }
 
+/* The system's adversary and environment icons are white shapes with no background. */
+.daggerheart-quickrules-window .dh-quickrules-container.light .dh-item-img[src$=".svg"] {
+    background: #222;
+}
+
 /* Empty State Styles */
 .daggerheart-quickrules-window .dh-empty-state-container {
     text-align: center; 
@@ -777,6 +811,17 @@
 .daggerheart-quickrules-window .dh-feature-text,
 .chat-card .dh-feature-text {
     color: #fff; /* Default text color */
+}
+
+/* The first paragraph follows the name on the same line, as in the system's stat block. */
+.daggerheart-quickrules-window .dh-feature-text > p:first-of-type,
+.chat-card .dh-feature-text > p:first-of-type {
+    display: inline;
+}
+
+.daggerheart-quickrules-window .dh-feature-text > p:not(:first-of-type),
+.chat-card .dh-feature-text > p:not(:first-of-type) {
+    margin: 0.5em 0 0;
 }
 
 .daggerheart-quickrules-window .dh-feature-text strong,
