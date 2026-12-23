@@ -47,7 +47,7 @@ Click **Add to Quick Rules**. After you confirm, your custom content is **rebuil
 
 ## SRD Build
 
-The **SRD Build** tab rebuilds the bundled Daggerheart SRD reference that Quick Rules reads from. You normally only need this after a system/content update.
+The **SRD Build** tab rebuilds the bundled Daggerheart SRD reference that Quick Rules reads from. You normally only need this after a system/content update. Favorites are kept.
 
 * **Rebuild SRD - All** — every core rules page **plus** all compendium entries (classes, ancestries, adversaries, environments, items, etc.). The complete reference.
 * **Rebuild SRD - Rules** — the core rules pages only, skipping compendium entries. Faster and lighter.

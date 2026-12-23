@@ -32,7 +32,8 @@
         "id": "daggerheart",
         "type": "system",
         "compatibility": {
-          "minimum": "2.9.3"
+          "minimum": "2.14.1",
+          "verified": "2.14.1"
         }
       }
     ]

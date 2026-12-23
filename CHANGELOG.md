@@ -17,6 +17,9 @@
 - [Fixed] Favorites survive a rebuild of the SRD and of the custom content
 - [Fixed] Players no longer see the *Adversaries by Type* page, and the list follows the permissions of each compendium
 - [Fixed] *Send to Chat* works on image pages
+- [Breaking][Changed] Daggerheart 2.14.1 or later is required
+- [Changed] The bundled rules, classes, adversaries and items are those of Daggerheart 2.14.1
+- [Removed] The *Add My Content* macro, which no longer worked. Use **Module Settings → Manage Content**
 
 # 0.2.6
 

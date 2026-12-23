@@ -30,6 +30,8 @@ Access the Daggerheart rules and your own custom notes instantly without clutter
 
 * **👁️ Adjustable Text:** Increase or decrease font size on the fly for better readability.
 
+Every class, weapon, armor, adversary and item in the Daggerheart compendiums has its own page with its numbers and features. The pages *Weapons by Tier* and *Armor by Tier* put all the equipment side by side.
+
 ### 🛠️ Customization
 
 * **Manage Content (GM only):** open **Module Settings → Manage Content** to bring your own content into Quick Rules. Pick compendium folders, whole compendiums, or world folders (Items, Actors, Journals) from the tree, or drag them into the drop zone, then press **Add to Quick Rules**. Journals import one page per source page.
@@ -72,6 +74,8 @@ You can learn more at [How to Add Your Content
 * Open **Module Settings → Manage Content**, choose sources from the tree or drop zone, set compendium visibility if needed, then click **Add to Quick Rules**. See [How to Add Your Content](https://github.com/brunocalado/daggerheart-quickrules/wiki/How-to-Add-Your-Content).
 
 ## 🚀 Installation
+
+It needs version 2.14.1 or later of the Daggerheart system.
 
 Install via the Foundry VTT Module browser or use this manifest link:
 
