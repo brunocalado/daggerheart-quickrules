@@ -84,6 +84,10 @@ export function renderTablePage(page) {
 /*  Content by document type                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The block the system renders, stored as HTML. An `@Embed` would never go stale, but players have no access
+ * to the adversary and environment compendiums, so it would show them nothing, and deep search could not read it.
+ */
 async function statBlock(doc) {
     const [element] = await doc.system.toEmbed({ includeAttribution: true }, STORED_ENRICHMENT);
     // The wrapper is added again when the page is opened. Stored, it would break once a player's client
