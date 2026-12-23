@@ -30,9 +30,13 @@ Access the Daggerheart rules and your own custom notes instantly without clutter
 
 * **👁️ Adjustable Text:** Increase or decrease font size on the fly for better readability.
 
+* **Light and Dark:** Switch between the light and the dark theme inside the window. Your choice is saved.
+
 Every class, weapon, armor, adversary and item in the Daggerheart compendiums has its own page with its numbers and features. The pages *Weapons by Tier* and *Armor by Tier* put all the equipment side by side.
 
 ### 🛠️ Customization
+
+* **Floating Button settings:** Each user can hide the `?` button, change its size or turn on a pulse, with **Show Floating Button**, **Floating Button Size** and **Pulse Floating Button** in the module settings.
 
 * **Manage Content (GM only):** open **Module Settings → Manage Content** to bring your own content into Quick Rules. Pick compendium folders, whole compendiums, or world folders (Items, Actors, Journals) from the tree, or drag them into the drop zone, then press **Add to Quick Rules**. Journals import one page per source page.
 
@@ -49,7 +53,7 @@ You can learn more at [How to Add Your Content
 
 ### Opening the Rules
 
-1. Press **Shift + D** on your keyboard.
+1. Press **Shift + D** on your keyboard. Press it again to close the window.
 
 2. Click the **Floating `?` Button** on your screen.
 
@@ -65,9 +69,13 @@ You can learn more at [How to Add Your Content
 
 * **Deep Search:** Toggle to search within titles or throughout the entire text.
 
+* **Filter:** The buttons above the search bar show or hide the rules, the compendium pages and your custom content.
+
 * **Favorite:** Click the star icon (☆) next to any page to add it to your Favorites tab.
 
-* **Share:** Click the "Share" button inside an entry to post it to the Chat.
+* **Share:** Click the "Send to Chat" button inside an entry to post it to the Chat.
+
+* **Show Players (GM):** Click the "Show Players" button inside an entry to open it on every player's screen.
 
 ### Adding Your Own Content (GM)
 
@@ -75,7 +83,7 @@ You can learn more at [How to Add Your Content
 
 ## 🚀 Installation
 
-It needs version 2.14.1 or later of the Daggerheart system.
+It needs Foundry VTT v14 and version 2.14.1 or later of the Daggerheart system.
 
 Install via the Foundry VTT Module browser or use this manifest link:
 
