@@ -1,7 +1,0 @@
-2026/09/07-07:08:01.539 2230 Recovering log #2187
-2026/09/07-07:08:01.542 2230 Delete type=0 #2187
-2026/09/07-07:08:01.542 2230 Delete type=3 #2186
-2026/09/07-07:08:50.232 9328 Level-0 table #2191: started
-2026/09/07-07:08:50.232 9328 Level-0 table #2191: 0 bytes OK
-2026/09/07-07:08:50.233 9328 Delete type=0 #2189
-2026/09/07-07:08:50.235 9328 Manual compaction at level-0 from '!macros!086BACDhwjoSfMJT' @ 72057594037927935 : 1 .. '!macros!U7DIFavJ2nzUNPTF' @ 0 : 0; will stop at (end)

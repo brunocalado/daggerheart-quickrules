@@ -1,0 +1,28 @@
+{
+  "folder": null,
+  "name": "Add My Content",
+  "type": "script",
+  "author": "zWDd1mciIe4rp82O",
+  "img": "icons/sundries/books/book-embossed-spiral-purple-white.webp",
+  "scope": "global",
+  "command": "// Read https://github.com/brunocalado/daggerheart-quickrules/wiki/How-to-Add-Your-Content\nQuickRules.AddMyContent();",
+  "ownership": {
+    "default": 0,
+    "zWDd1mciIe4rp82O": 3
+  },
+  "flags": {},
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "daggerheart",
+    "systemVersion": "1.4.6",
+    "createdTime": 1768146035349,
+    "modifiedTime": 1768152511635,
+    "lastModifiedBy": "E4mkP6NAxNyng6mT"
+  },
+  "_id": "U7DIFavJ2nzUNPTF",
+  "sort": 200000,
+  "_key": "!macros!U7DIFavJ2nzUNPTF"
+}

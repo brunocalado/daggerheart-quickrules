@@ -1,0 +1,28 @@
+{
+  "folder": null,
+  "name": "Reset Position for Quick Rules Button",
+  "type": "script",
+  "author": "zWDd1mciIe4rp82O",
+  "img": "icons/sundries/documents/document-symbol-lightning-brown.webp",
+  "scope": "global",
+  "command": "QuickRules.Reset();",
+  "ownership": {
+    "default": 2,
+    "zWDd1mciIe4rp82O": 3
+  },
+  "flags": {},
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null,
+    "coreVersion": "13.351",
+    "systemId": "daggerheart",
+    "systemVersion": "1.4.6",
+    "createdTime": 1768135125949,
+    "modifiedTime": 1768146035396,
+    "lastModifiedBy": "zWDd1mciIe4rp82O"
+  },
+  "_id": "086BACDhwjoSfMJT",
+  "sort": 100000,
+  "_key": "!macros!086BACDhwjoSfMJT"
+}

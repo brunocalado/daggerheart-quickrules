@@ -76,7 +76,7 @@ You can learn more at [How to Add Your Content
 Install via the Foundry VTT Module browser or use this manifest link:
 
 ```js
-https://raw.githubusercontent.com/brunocalado/daggerheart-quickrules/main/module.json
+https://github.com/brunocalado/daggerheart-quickrules/releases/latest/download/module.json
 ```
 
 ## ⚖️ Credits
