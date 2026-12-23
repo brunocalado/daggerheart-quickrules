@@ -4,16 +4,27 @@
  */
 
 import { MODULE_ID } from "./constants.js";
+import { linkedFeatures, renderDocumentPage } from "./page-renderer.js";
 
 const PROTECTED_ACRONYMS = ["NPC", "NPCS", "GM", "GMS", "HP", "AP", "DC"];
 const MINOR_WORDS = ["is", "your", "a", "the", "on", "in", "to", "of", "an", "and", "with"];
-const COMPENDIUM_LIST = [
-    "daggerheart.classes", "daggerheart.subclasses", "daggerheart.domains",
-    "daggerheart.ancestries", "daggerheart.communities", "daggerheart.armors",
-    "daggerheart.weapons", "daggerheart.consumables", "daggerheart.loot",
-    "daggerheart.adversaries", "daggerheart.environments", "daggerheart.beastforms",
-    "daggerheart.transformations"
-];
+
+/** The compendiums that become pages, each with the tag its main documents get in the list. */
+const PACK_LABELS = {
+    "daggerheart.classes": "Class",
+    "daggerheart.subclasses": "Subclass",
+    "daggerheart.domains": "Domain Card",
+    "daggerheart.ancestries": "Ancestry",
+    "daggerheart.communities": "Community",
+    "daggerheart.armors": "Armor",
+    "daggerheart.weapons": "Weapon",
+    "daggerheart.consumables": "Consumable",
+    "daggerheart.loot": "Loot",
+    "daggerheart.adversaries": "Adversary",
+    "daggerheart.environments": "Environment",
+    "daggerheart.beastforms": "Beastform",
+    "daggerheart.transformations": "Transformation"
+};
 
 function formatTitle(str) {
     if (!str) return "Untitled";
@@ -60,56 +71,6 @@ function htmlToPlainText(html) {
     } catch (err) {
         return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     }
-}
-
-/**
- * Resolves the feature Items a document references by UUID.
- * Transformations (Hope & Fear) keep their features in `system.features` as a UUID array
- * instead of embedding them, so each entry has to be loaded on its own. The raw UUIDs are
- * read from `_source` because the initialized field already prunes anything it cannot
- * resolve synchronously.
- * @param {ClientDocument} item
- * @returns {Promise<Item[]>} The resolved feature Items, skipping any that are missing.
- */
-async function resolveLinkedFeatures(item) {
-    const uuids = item._source?.system?.features ?? [];
-    if (!Array.isArray(uuids) || uuids.length === 0) return [];
-
-    const docs = await Promise.all(uuids.map(async uuid => {
-        try {
-            return await foundry.utils.fromUuid(uuid);
-        } catch (err) {
-            console.warn(`Daggerheart QuickRules | Could not resolve linked feature ${uuid}`, err);
-            return null;
-        }
-    }));
-    return docs.filter(d => d?.type === "feature");
-}
-
-/**
- * Renders a list of feature Items as the shared "Features" block.
- * @param {Item[]} features
- * @returns {string} HTML, or an empty string when there is nothing to render.
- */
-function renderFeaturesHtml(features) {
-    if (!features?.length) return "";
-
-    let html = `<h3 style="color: #C9A060; margin-top: 20px;">Features</h3>`;
-    for (const feat of features) {
-        const rawForm = feat.system?.featureForm || "passive";
-        const form = rawForm.charAt(0).toUpperCase() + rawForm.slice(1);
-        const cleanDesc = (feat.system?.description || "").replace(/<\/?p[^>]*>/g, " ");
-
-        html += `
-            <div class="dh-feature-row">
-                <span class="dh-feature-text">
-                    <strong>[${form}] ${feat.name}:</strong>
-                    ${cleanDesc}
-                </span>
-            </div>
-        `;
-    }
-    return html;
 }
 
 /**
@@ -163,7 +124,7 @@ async function buildJSONExport() {
     }
 
     // COMPENDIUM ITEMS PROCESSING
-    for (const packName of COMPENDIUM_LIST) {
+    for (const packName of Object.keys(PACK_LABELS)) {
         const pack = game.packs.get(packName);
         if (!pack) continue;
 
@@ -237,7 +198,7 @@ async function buildJSONExport() {
                     const questions = htmlToPlainText(item.system?.questions || "");
                     if (questions) itemData.questions = questions;
 
-                    const features = await resolveLinkedFeatures(item);
+                    const features = await linkedFeatures(item);
                     if (features.length > 0) {
                         itemData.features = features.map(feat => ({
                             name: feat.name,
@@ -574,74 +535,23 @@ export async function buildSRD(mode = 'All') {
 
     if (mode === 'All') {
         // --- EXISTING ITEM PROCESSING ---
-        for (const packName of COMPENDIUM_LIST) {
+        for (const packName of Object.keys(PACK_LABELS)) {
             const pack = game.packs.get(packName);
             if (!pack) continue;
             try {
                 const documents = await pack.getDocuments();
                 for (const item of documents) {
-                    const rawDesc = item.system?.description?.value || item.system?.description || "";
-                    const desc = rawDesc || (item.type === "beastform" ? "" : "No description available.");
-                    let itemName = formatTitle(item.name);
-
-                    // --- CATEGORY FLAG LOGIC ---
-                    let categoryFlag = null;
-                    const t = item.type;
-
-                    switch (packName) {
-                        case "daggerheart.classes":
-                            if (t === "class") categoryFlag = "Class";
-                            if (t === "feature") categoryFlag = "Class Feature";
-                            if (t === "loot") categoryFlag = "Class Item";
-                            break;
-                        case "daggerheart.subclasses":
-                            if (t === "subclass") categoryFlag = "Subclass";
-                            if (t === "feature") categoryFlag = "Subclass Feature";
-                            break;
-                        case "daggerheart.domains":
-                            if (t === "domainCard") categoryFlag = "Domain Card";
-                            break;
-                        case "daggerheart.ancestries":
-                            if (t === "ancestry") categoryFlag = "Ancestry";
-                            if (t === "feature") categoryFlag = "Ancestry Feature";
-                            break;
-                        case "daggerheart.communities":
-                            if (t === "community") categoryFlag = "Community";
-                            if (t === "feature") categoryFlag = "Community Feature";
-                            break;
-                        case "daggerheart.weapons":
-                            if (t === "weapon") categoryFlag = "Weapon";
-                            break;
-                        case "daggerheart.armors":
-                            if (t === "armor") categoryFlag = "Armor";
-                            break;
-                        case "daggerheart.consumables":
-                            if (t === "consumable") categoryFlag = "Consumable";
-                            break;
-                        case "daggerheart.loot":
-                            if (t === "loot") categoryFlag = "Loot";
-                            break;
-                        case "daggerheart.beastforms":
-                            if (t === "beastform") categoryFlag = "Beastform";
-                            if (t === "feature") categoryFlag = "Beastform Feature";
-                            break;
-                        case "daggerheart.adversaries":
-                            if (t === "adversary") categoryFlag = "Adversary";
-                            break;
-                        case "daggerheart.environments":
-                            if (t === "environment") categoryFlag = "Environment";
-                            break;
-                        case "daggerheart.transformations":
-                            if (t === "transformation") categoryFlag = "Transformation";
-                            if (t === "feature") categoryFlag = "Transformation Feature";
-                            break;
-                    }
+                    const label = PACK_LABELS[packName];
+                    // Starting equipment ships in the class compendium.
+                    const category = item.type === "feature" ? `${label} Feature`
+                        : (packName === "daggerheart.classes" && item.type === "loot") ? "Class Item"
+                        : label;
 
                     // --- BOOK OF... DOMAINS LOGIC ---
                     if (packName === "daggerheart.domains" && item.name.includes("Book of")) {
                         try {
                             const parser = new DOMParser();
-                            const doc = parser.parseFromString(rawDesc, "text/html");
+                            const doc = parser.parseFromString(item.system.description, "text/html");
                             // Iterate over paragraphs to find "Name: Text" patterns
                             const paragraphs = doc.querySelectorAll('p');
 
@@ -679,187 +589,11 @@ export async function buildSRD(mode = 'All') {
                         }
                     }
 
-                    // Adversary Specific Data
-                    let statsHtml = "";
-                    let motivesHtml = "";
-                    let featuresHtml = "";
-                    let beastformHtml = "";
-                    let questionsHtml = "";
-
-                    // --- BEASTFORMS: MAIN ITEMS ---
-                    try {
-                        if (packName === "daggerheart.beastforms" && item.type === "beastform") {
-                             const sys = item.system;
-                             if (!sys) continue;
-
-                             const tier = sys.tier || "-";
-                             // Capitalize Trait
-                             const rawTrait = sys.mainTrait || "-";
-                             const trait = rawTrait.charAt(0).toUpperCase() + rawTrait.slice(1);
-
-                             // 1. Tier and Main Trait
-                             beastformHtml = `
-                                <div class="dh-adversary-stats">
-                                    <strong>Tier:</strong> <span class="dh-stat-value">${tier}</span> &nbsp;|&nbsp;
-                                    <strong>Trait:</strong> <span class="dh-stat-value">${trait}</span>
-                                </div>
-                             `;
-
-                             // 2. Examples
-                             if (sys.examples) {
-                                 beastformHtml += `<p style="margin-top: 10px; font-style: italic;"><strong>Examples:</strong> ${sys.examples}</p>`;
-                             }
-
-                             // 3. Advantages
-                             if (sys.advantageOn) {
-                                 // Safe extraction of advantages
-                                 let advList = "";
-                                 try {
-                                     if (typeof sys.advantageOn === 'object') {
-                                         advList = Object.values(sys.advantageOn).map(o => o.value).join(", ");
-                                     }
-                                 } catch (err) {
-                                     console.warn(`Error processing advantageOn for ${item.name}`, err);
-                                 }
-
-                                 if (advList) {
-                                      beastformHtml += `<p><strong>Advantage On:</strong> ${advList}</p>`;
-                                 }
-                             }
-                        }
-                    } catch (beastErr) {
-                        console.error(`Daggerheart QuickRules | Error processing Beastform ${item.name}:`, beastErr);
-                    }
-
-                    // --- TRANSFORMATIONS (Hope & Fear) ---
-                    // Features are linked by UUID rather than embedded, and each transformation
-                    // ships a list of character questions worth keeping on the page.
-                    if (packName === "daggerheart.transformations" && item.type === "transformation") {
-                        try {
-                            featuresHtml = renderFeaturesHtml(await resolveLinkedFeatures(item));
-
-                            if (item.system?.questions) {
-                                questionsHtml = `
-                                    <h3 style="color: #C9A060; margin-top: 20px;">Questions</h3>
-                                    <div class="dh-motives">${item.system.questions}</div>
-                                `;
-                            }
-                        } catch (err) {
-                            console.error(`Daggerheart QuickRules | Error processing Transformation ${item.name}:`, err);
-                        }
-                    }
-
-                    // DOMAINS SPECIFIC DATA
-                    if (packName === "daggerheart.domains") {
-                        const sys = item.system;
-                        const cap = (s) => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "-";
-
-                        const type = cap(sys.type);
-                        const domain = cap(sys.domain);
-                        const level = sys.level ?? "-";
-                        const recallCost = sys.recallCost ?? "-";
-
-                        statsHtml = `
-                            <div class="dh-adversary-stats" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 5px;">
-                                <span class="dh-stat-value">${type}</span> &nbsp;-&nbsp;
-                                <span class="dh-stat-value">${domain}</span> &nbsp;-&nbsp;
-                                <strong>Level:</strong> <span class="dh-stat-value">${level}</span>
-                            </div>
-                            <div class="dh-adversary-stats">
-                                <strong>Recall Cost:</strong> <span class="dh-stat-value">${recallCost}</span>
-                            </div>
-                        `;
-                    }
-
-                    // ADVERSARIES
-                    if (packName === "daggerheart.adversaries") {
-                        const sys = item.system;
-                        const tier = sys.tier ?? "-";
-                        const type = sys.type ? String(sys.type).charAt(0).toUpperCase() + String(sys.type).slice(1) : "-";
-                        const diff = sys.difficulty ?? "-";
-                        const hp = sys.resources?.hitPoints?.max ?? "-";
-                        const stress = sys.resources?.stress?.max ?? "-";
-
-                        statsHtml = `
-                            <div class="dh-adversary-stats" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 5px;">
-                                <strong>Tier:</strong> <span class="dh-stat-value">${tier}</span> &nbsp;|&nbsp;
-                                <strong>Type:</strong> <span class="dh-stat-value">${type}</span> &nbsp;|&nbsp;
-                                <strong>Difficulty:</strong> <span class="dh-stat-value">${diff}</span>
-                            </div>
-                            <div class="dh-adversary-stats">
-                                <strong>HP:</strong> <span class="dh-stat-value">${hp}</span> &nbsp;|&nbsp;
-                                <strong>Stress:</strong> <span class="dh-stat-value">${stress}</span>
-                            </div>
-                        `;
-
-                        if (sys.motivesAndTactics) {
-                            motivesHtml = `
-                                <h3 style="color: #C9A060; margin-top: 20px;">Motives & Tactics</h3>
-                                <div class="dh-motives">${sys.motivesAndTactics}</div>
-                            `;
-                        }
-
-                        if (item.items && item.items.size > 0) {
-                            featuresHtml = renderFeaturesHtml(item.items.filter(i => i.type === "feature"));
-                        }
-                    }
-
-                    // ENVIRONMENTS
-                    if (packName === "daggerheart.environments") {
-                        const sys = item.system;
-                        const tier = sys.tier ?? "-";
-                        const type = sys.type ? String(sys.type).charAt(0).toUpperCase() + String(sys.type).slice(1) : "-";
-                        const diff = sys.difficulty ?? "-";
-
-                        statsHtml = `
-                            <div class="dh-adversary-stats">
-                                <strong>Tier:</strong> <span class="dh-stat-value">${tier}</span> &nbsp;|&nbsp;
-                                <strong>Type:</strong> <span class="dh-stat-value">${type}</span> &nbsp;|&nbsp;
-                                <strong>Difficulty:</strong> <span class="dh-stat-value">${diff}</span>
-                            </div>
-                        `;
-
-                        if (sys.impulses) {
-                            motivesHtml = `
-                                <h3 style="color: #C9A060; margin-top: 20px;">Impulses</h3>
-                                <div class="dh-motives">${sys.impulses}</div>
-                            `;
-                        }
-
-                        if (item.items && item.items.size > 0) {
-                            featuresHtml = renderFeaturesHtml(item.items.filter(i => i.type === "feature"));
-                        }
-                    }
-
-                    const imgHtml = (item.img && item.img !== "icons/svg/mystery-man.svg")
-                        ? `<div class="dh-img-container"><img src="${item.img}" class="dh-item-img" data-tooltip="${item.name}"></div>`
-                        : "";
-
-                    const headerHtml = `
-                        <div class="dh-custom-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #dcb15d; margin-bottom: 20px; padding-bottom: 5px;">
-                            <h1 style="border-bottom: none; margin: 0; padding: 0; flex: 1; line-height: 1;">${item.name}</h1>
-                            <span style="flex: 0 0 auto; margin-left: 10px; font-size: 0.85em; font-family: 'Signika', sans-serif;">
-                                @UUID[${item.uuid}]{Open}
-                            </span>
-                        </div>
-                    `;
-
-                    const pageContent = `
-                        ${headerHtml}
-                        ${statsHtml}
-                        ${beastformHtml}
-                        <div class="item-description">${desc}</div>
-                        ${motivesHtml}
-                        ${featuresHtml}
-                        ${questionsHtml}
-                        ${imgHtml}
-                    `;
-
                     newPagesData.push({
-                        name: itemName,
-                        text: { content: pageContent, format: 1 },
+                        name: formatTitle(item.name),
+                        text: { content: await renderDocumentPage(item), format: 1 },
                         title: { show: false, level: 1 },
-                        flags: { [MODULE_ID]: { sourcePack: packName, category: categoryFlag } }
+                        flags: { [MODULE_ID]: { sourcePack: packName, category } }
                     });
                 }
             } catch (err) {

@@ -490,6 +490,34 @@
     margin-bottom: 1em;
 }
 
+/* --- PAGE OF A DOCUMENT (templates/page.hbs) --- */
+.daggerheart-quickrules-window .dh-custom-header,
+.chat-card .dh-custom-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #dcb15d;
+}
+
+.daggerheart-quickrules-window .dh-quickrules-container .journal-entry-page .dh-custom-header h1,
+.chat-card .dh-custom-header h1 {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
+    line-height: 1;
+}
+
+.daggerheart-quickrules-window .dh-open-link,
+.chat-card .dh-open-link {
+    flex: 0 0 auto;
+    margin-left: 10px;
+    font-family: "Signika", sans-serif;
+    font-size: 0.85em;
+}
+
 /* --- ADVERSARY STATS STYLING --- */
 /* Kept somewhat generic for Chat Cards, but scoped for the window */
 .daggerheart-quickrules-window .dh-adversary-stats,
@@ -500,6 +528,20 @@
     margin-bottom: 15px; 
     border-bottom: 1px solid #444; 
     padding-bottom: 8px;
+}
+
+/* Rows of facts read as one block: only the last one has the line under it. */
+.daggerheart-quickrules-window .dh-adversary-stats:has(+ .dh-adversary-stats),
+.chat-card .dh-adversary-stats:has(+ .dh-adversary-stats) {
+    margin-bottom: 5px;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.daggerheart-quickrules-window .dh-stat + .dh-stat::before,
+.chat-card .dh-stat + .dh-stat::before {
+    content: "|";
+    margin: 0 0.5em;
 }
 
 .daggerheart-quickrules-window .dh-stat-value,

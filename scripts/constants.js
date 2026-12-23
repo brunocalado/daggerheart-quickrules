@@ -30,3 +30,9 @@ export const CUSTOM_PACK_LABEL = "Quick Rules - Custom Content";
  * @type {string}
  */
 export const CUSTOM_JOURNAL_NAME = "My Custom Content";
+
+/**
+ * Template of the page of a document, bundled or custom.
+ * @type {string}
+ */
+export const PAGE_TEMPLATE = `modules/${MODULE_ID}/templates/page.hbs`;

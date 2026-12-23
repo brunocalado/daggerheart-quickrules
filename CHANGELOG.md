@@ -5,6 +5,7 @@
 - [Fixed] Opening Quick Rules again brings the open window forward and keeps your search and page
 - [Fixed] The open window updates after *Add to Quick Rules* and after an SRD rebuild
 - [Fixed] *Show Players* works when a player's filters hide the page, and on adversary and environment pages
+- [Fixed] Custom pages made from characters, NPCs and journal images show their content
 
 # 0.2.6
 

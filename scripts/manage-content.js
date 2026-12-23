@@ -14,6 +14,7 @@ import {
     CUSTOM_PACK_LABEL,
     CUSTOM_JOURNAL_NAME
 } from "./constants.js";
+import { renderDocumentPage } from "./page-renderer.js";
 import { DaggerheartQuickRules } from "./quickrules.js";
 import { buildSRD } from "./quickrules-builder.js";
 
@@ -629,16 +630,17 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
     /* ------------------------------------------------------------------ */
 
     /**
-     * Build a Quick Rules page from a source JournalEntryPage (raw HTML, no processing).
+     * Build a Quick Rules page from a page of a source journal. An image page stays an image page.
      * @param {JournalEntryPage} page
      * @param {object} ownership - Ownership resolved at add time.
      * @returns {object}
      */
     _journalPageData(page, ownership) {
+        const isImage = page.type === "image";
         return {
             name: page.name,
-            type: "text",
-            text: { content: page.text?.content ?? "", format: 1 },
+            type: isImage ? "image" : "text",
+            ...(isImage ? { src: page.src } : { text: { content: page.text?.content ?? "", format: 1 } }),
             title: { show: false },
             ownership: foundry.utils.deepClone(ownership),
             flags: { [MODULE_ID]: { category: "Journal" } }
@@ -646,146 +648,21 @@ export class DaggerheartManageContent extends HandlebarsApplicationMixin(Applica
     }
 
     /**
-     * Build a rich Quick Rules page from an Item or Actor document.
-     * Ported from the former DaggerheartAddMyContent. Ownership is resolved at add time and
-     * passed in — world docs carry their own ownership, compendium docs follow the
-     * whole-compendium visibility choice.
+     * Build a Quick Rules page from an Item or Actor. World documents carry their own ownership,
+     * compendium documents follow the visibility chosen for the whole compendium.
      * @param {Item|Actor} doc
      * @param {object} ownership - Ownership resolved at add time.
      * @returns {Promise<object>}
      */
     async _createPageData(doc, ownership) {
-        const title = doc.name;
-        const imgSrc = doc.img;
-        const hasImg = imgSrc && imgSrc !== "icons/svg/mystery-man.svg";
-
-        // --- 1. HEADER (Title + Open Button) ---
-        const headerHtml = `
-            <div class="dh-custom-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #dcb15d; margin-bottom: 20px; padding-bottom: 5px;">
-                <h1 style="border-bottom: none; margin: 0; padding: 0; flex: 1; line-height: 1;">${doc.name}</h1>
-                <span style="flex: 0 0 auto; margin-left: 10px; font-size: 0.85em; font-family: 'Signika', sans-serif;">
-                    @UUID[${doc.uuid}]{Open ${doc.documentName}}
-                </span>
-            </div>
-        `;
-
-        // --- 2. BODY (Stats, Description, Motives, Features) ---
-        let bodyHtml = "";
-
-        if (doc.type === "adversary" || doc.type === "environment") {
-            const sys = doc.system;
-            const tier = sys.tier ?? "-";
-            const type = sys.type ? String(sys.type).charAt(0).toUpperCase() + String(sys.type).slice(1) : "-";
-            const diff = sys.difficulty ?? "-";
-
-            bodyHtml += `
-                <div class="dh-adversary-stats" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 5px;">
-                    <strong>Tier:</strong> <span class="dh-stat-value">${tier}</span> &nbsp;|&nbsp;
-                    <strong>Type:</strong> <span class="dh-stat-value">${type}</span> &nbsp;|&nbsp;
-                    <strong>Difficulty:</strong> <span class="dh-stat-value">${diff}</span>
-                </div>
-            `;
-
-            if (doc.type === "adversary") {
-                const hp = sys.resources?.hitPoints?.max ?? "-";
-                const stress = sys.resources?.stress?.max ?? "-";
-                bodyHtml += `
-                    <div class="dh-adversary-stats">
-                        <strong>HP:</strong> <span class="dh-stat-value">${hp}</span> &nbsp;|&nbsp;
-                        <strong>Stress:</strong> <span class="dh-stat-value">${stress}</span>
-                    </div>
-                `;
-            }
-
-            const bio = sys.biography?.value || sys.description || "";
-            if (bio) bodyHtml += `<div class="item-description">${bio}</div>`;
-
-            if (sys.motivesAndTactics) {
-                bodyHtml += `
-                    <h3 style="color: #C9A060; margin-top: 20px;">Motives & Tactics</h3>
-                    <div class="dh-motives">${sys.motivesAndTactics}</div>
-                `;
-            }
-            if (sys.impulses) {
-                bodyHtml += `
-                    <h3 style="color: #C9A060; margin-top: 20px;">Impulses</h3>
-                    <div class="dh-motives">${sys.impulses}</div>
-                `;
-            }
-
-            if (doc.items && doc.items.size > 0) {
-                const features = doc.items.filter(i => i.type === "feature");
-                if (features.length > 0) {
-                    bodyHtml += `<h3 style="color: #C9A060; margin-top: 20px;">Features</h3>`;
-                    for (const feat of features) {
-                        const rawForm = feat.system.featureForm || "passive";
-                        const form = rawForm.charAt(0).toUpperCase() + rawForm.slice(1);
-                        const cleanDesc = (feat.system.description?.value || feat.system.description || "").replace(/<\/?p[^>]*>/g, " ");
-                        bodyHtml += `
-                            <div class="dh-feature-row">
-                                <span class="dh-feature-text">
-                                    <strong>[${form}] ${feat.name}:</strong>
-                                    ${cleanDesc}
-                                </span>
-                            </div>
-                        `;
-                    }
-                }
-            }
-        } else {
-            let desc = "";
-            if (doc.documentName === "Item") {
-                desc = doc.system.description?.value || doc.system.description || "";
-            } else if (doc.documentName === "Actor") {
-                desc = doc.system.biography?.value || doc.system.details?.biography || "";
-            }
-
-            if (doc.type === "character") {
-                const level = doc.system.level ?? "";
-                const className = doc.system.class || "-";
-                bodyHtml += `
-                    <div class="dh-adversary-stats">
-                        <strong>Level:</strong> ${level} | <strong>Class:</strong> ${className}
-                    </div>`;
-            }
-
-            if (desc) bodyHtml += `<div class="dh-custom-body">${desc}</div>`;
-            else if (!hasImg) bodyHtml += `<div class="dh-custom-body">No description provided.</div>`;
-        }
-
-        // --- 3. IMAGE (Last element) ---
-        let imageHtml = "";
-        if (hasImg) {
-            imageHtml = `
-                <div class="dh-img-container" style="margin-top: 30px; text-align: center;">
-                    <img src="${imgSrc}" class="dh-item-img" style="max-width: 100%; height: auto; border: none; box-shadow: none;">
-                </div>
-            `;
-        }
-
-        const content = headerHtml + bodyHtml + imageHtml;
-
-        // --- Category flag ---
-        let category = "Custom";
-        if (doc.type) {
-            category = doc.type === "domainCard"
-                ? "Domain Card"
-                : doc.type.charAt(0).toUpperCase() + doc.type.slice(1);
-        } else if (hasImg && !bodyHtml) {
-            category = "Custom Image";
-        }
-
+        const category = doc.type === "domainCard" ? "Domain Card" : doc.type.charAt(0).toUpperCase() + doc.type.slice(1);
         return {
-            name: title,
+            name: doc.name,
             type: "text",
-            text: { content, format: 1 },
+            text: { content: await renderDocumentPage(doc), format: 1 },
             title: { show: false },
             ownership: foundry.utils.deepClone(ownership),
-            flags: {
-                [MODULE_ID]: {
-                    category
-                }
-            }
+            flags: { [MODULE_ID]: { category } }
         };
     }
 }
